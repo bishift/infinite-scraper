@@ -135,7 +135,7 @@ function verifDossier(): Verification {
 
 function verifConfig(): Verification {
   const chemin = path.join(racine(), 'config.json');
-  if (!fs.existsSync(chemin)) return { id: 'config', titre: 'config.json', niveau: 'attention', constat: 'Absent : valeurs par défaut (baseUrl http://localhost:3000).', correction: 'Lancer node dist/cli.js init --url <adresse d’AI>.' };
+  if (!fs.existsSync(chemin)) return { id: 'config', titre: 'config.json', niveau: 'attention', constat: 'Absent : valeurs par défaut (baseUrl http://localhost:3000).', correction: 'Lancer node dist/cli.js init --url <adresse du site>.' };
   if (!lireJson(chemin)) return { id: 'config', titre: 'config.json', niveau: 'bloquant', constat: 'Illisible (JSON invalide) : valeurs par défaut utilisées.', correction: 'Corriger le fichier.' };
   const c = loadConfig();
   return { id: 'config', titre: 'config.json', niveau: 'ok', constat: `baseUrl ${c.baseUrl}, session « ${c.sessionName} ».` };
@@ -157,24 +157,31 @@ function verifSession(): Verification {
     constat: ok ? `Session « ${nom} » enregistrée : ses cookies sont repris à chaque exécution.` : `Pas encore de session « ${nom} » : elle sera créée à la première exécution (connexion par le SSO Windows).` };
 }
 
-async function verifAI(): Promise<Verification> {
-  const url = loadConfig().baseUrl;
+const TITRE_SITE = 'Site de départ (baseUrl)';
+
+async function verifSite(): Promise<Verification> {
+  // Seul un site réglé dans config.json est interrogé : la valeur par défaut n'est qu'un point de départ, pas un site
+  const regle = lireJson<{ baseUrl?: string }>(path.join(racine(), 'config.json'))?.baseUrl;
+  if (!regle) {
+    return { id: 'site', titre: TITRE_SITE, niveau: 'info', constat: `Aucun site réglé dans config.json : record et map sans adresse partent de ${loadConfig().baseUrl}.`,
+      correction: 'Pour en régler un : node dist/cli.js config set baseUrl <adresse du site>.' };
+  }
   const controle = new AbortController();
   const minuterie = setTimeout(() => controle.abort(), 5000);
   try {
-    const r = await fetch(url, { redirect: 'manual', signal: controle.signal });
-    return { id: 'ai', titre: 'Accès à AI', niveau: 'ok', constat: `${url} répond (HTTP ${r.status}).` };
+    const r = await fetch(regle, { redirect: 'manual', signal: controle.signal });
+    return { id: 'site', titre: TITRE_SITE, niveau: 'ok', constat: `${regle} répond (HTTP ${r.status}).` };
   } catch (e) {
     const cause = (e as { cause?: { code?: string; message?: string } }).cause;
     const code = cause?.code ?? '';
-    // Certificat de l'entreprise inconnu de Node : le serveur a bien répondu, et Chromium (qui exécute les macros)
-    // utilise le magasin de certificats de Windows, où ce certificat est reconnu
+    // Certificat inconnu de Node : le serveur a bien répondu, et Chromium (qui exécute les macros) utilise le magasin
+    // de certificats de Windows, où ce certificat peut être reconnu
     if (/CERT|SELF_SIGNED|UNABLE_TO_VERIFY|UNABLE_TO_GET_ISSUER/.test(code)) {
-      return { id: 'ai', titre: 'Accès à AI', niveau: 'ok', constat: `${url} répond (certificat de l’entreprise, reconnu par Chromium mais pas par Node : sans incidence sur les macros).` };
+      return { id: 'site', titre: TITRE_SITE, niveau: 'ok', constat: `${regle} répond (certificat que Node ne reconnaît pas ; Chromium, qui exécute les macros, utilise celui de Windows).` };
     }
     const detail = (e as Error).name === 'AbortError' ? 'pas de réponse en 5 s' : [code, cause?.message ?? (e as Error).message].filter(Boolean).join(' : ');
-    return { id: 'ai', titre: 'Accès à AI', niveau: 'attention', constat: `${url} ne répond pas (${detail}).`,
-      correction: 'Vérifier le réseau de l’entreprise (VPN) et l’adresse baseUrl de config.json.' };
+    return { id: 'site', titre: TITRE_SITE, niveau: 'attention', constat: `${regle} ne répond pas (${detail}).`,
+      correction: 'Vérifier le réseau et l’adresse baseUrl de config.json.' };
   } finally {
     clearTimeout(minuterie);
   }
@@ -197,7 +204,7 @@ function verifDbReader(): Verification {
 
 export async function verifierInstallation(): Promise<Verification[]> {
   return [verifNode(), verifNpm(), verifDependances(), verifCompilation(), verifChromium(), verifDossier(), verifConfig(),
-    verifMacros(), verifSession(), await verifAI(), verifDbReader()];
+    verifMacros(), verifSession(), await verifSite(), verifDbReader()];
 }
 
 const ICONES: Record<Niveau, string> = { ok: 'check-circle', attention: 'exclamation-triangle', bloquant: 'times-circle', info: 'info-circle' };

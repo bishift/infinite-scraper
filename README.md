@@ -58,7 +58,7 @@ npm est lancé depuis le dossier du Node.js trouvé, par `scripts/npm.js`, qui m
 l'installation standard de Node.js (`C:\Program Files\nodejs`) contient une espace, que `cmd.exe` couperait sinon.
 
 La page d'état vérifie Node.js, npm, les dépendances, la compilation, le Chromium de Playwright, `config.json`, les
-macros, la session de navigateur, l'accès à AI et la synchronisation des macros copiées dans DB Reader. Chaque
+macros, la session de navigateur, l'accès au site de départ (`baseUrl`, s'il est réglé) et la synchronisation des macros copiées dans DB Reader. Chaque
 point à corriger y est expliqué. Si le démarrage s'arrête avant (Node.js absent ou trop ancien, installation ou
 compilation en échec), `start.bat` ouvre une page d'aide (`src/server/public/demarrage.html`).
 
@@ -78,7 +78,7 @@ Pour initialiser un nouveau projet vide (dossiers `data/pages`, `data/macros`, `
 `config.json`) :
 
 ```bash
-node dist/cli.js init --url https://prestast-mdg.ra1.intra.groupama.fr/mdg-web/
+node dist/cli.js init --url <adresse du site>
 ```
 
 **Toutes les commandes doivent être lancées depuis la racine du dépôt** : `config.json`, `data/`, `sessions/`,
@@ -162,11 +162,10 @@ sont facultatives ; valeurs par défaut issues de `src/config.ts` :
 | `cache.ttlSeconds` | `900` | Durée de vie d'un résultat en cache (15 min). |
 | `cache.include` | `["get-*"]` | Macros concernées ; un `*` final vaut préfixe, sinon égalité stricte. |
 
-Configuration actuelle du dépôt :
+Configuration actuelle du dépôt (aucun site de départ réglé, donc `baseUrl` prend sa valeur par défaut) :
 
 ```json
 {
-  "baseUrl": "https://prestast-mdg.ra1.intra.groupama.fr/mdg-web/",
   "headless": false,
   "sessionName": "default",
   "outputDir": "./output",

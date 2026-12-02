@@ -8,7 +8,7 @@ import { rendreMarkdown, EntreeSommaire } from './markdown.js';
 import { PageAvecRubrique, PUBLICS, Public, parPublic, page, pageDeSource, toutes, voisines } from './registre.js';
 
 export const RACINE = process.cwd();
-export const DEPOT = 'https://git.ra1.intra.groupama.fr/prestast/outils/prestast-infinite-scraper';
+export const DEPOT = 'https://github.com/bishift/infinite-scraper';
 
 const echapper = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -101,7 +101,7 @@ function entetePage(p: PageAvecRubrique, lede = ''): string {
 
 // ─── Documents Markdown rendus ────────────────────────────────────────────────
 
-/** Lien d'un document : fichier .md → sa page ; autre fichier du dépôt → GitLab ; ancre et adresse inchangées. */
+/** Lien d'un document : fichier .md → sa page ; autre fichier du dépôt → GitHub ; ancre et adresse inchangées. */
 function resolveur(source: string) {
   return (cible: string): string => {
     if (/^[a-z]+:/i.test(cible) || cible.startsWith('#') || cible.startsWith('/')) return cible;
@@ -109,7 +109,7 @@ function resolveur(source: string) {
     const rel = path.posix.normalize(path.posix.join(path.posix.dirname(source), chemin));
     const p = pageDeSource(rel);
     if (p) return `/doc/${p.slug}${ancre ? '#' + ancre : ''}`;
-    return `${DEPOT}/-/blob/main/${rel}${ancre ? '#' + ancre : ''}`;
+    return `${DEPOT}/blob/main/${rel}${ancre ? '#' + ancre : ''}`;
   };
 }
 

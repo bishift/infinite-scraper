@@ -1,5 +1,4 @@
 {
-    "baseUrl":  "https://prestast-mdg.ra1.intra.groupama.fr/mdg-web/",
     "headless":  false,
     "sessionName":  "default",
     "outputDir":  "./output",
