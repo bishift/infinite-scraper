@@ -1,0 +1,182 @@
+# obstacle-nomme-ou-inconnu : vue échouer sur un défaut planté, le 2026-12-02T14:18:48.054Z
+# témoin sans le défaut : code 0
+# avec le défaut : code 1
+
+## le défaut
+diff --git a/src/mcp/obstacles.ts b/src/mcp/obstacles.ts
+index e423cf4..2c7f256 100644
+--- a/src/mcp/obstacles.ts
++++ b/src/mcp/obstacles.ts
+@@ -91,7 +91,7 @@ export function classe(r: Releve): Obstacle | null {
+   if (TITRES_DEFI.test(r.titre)) {
+     return { ...base, sorte: 'defi', fournisseur: /just a moment|attention required|checking your browser/i.test(r.titre) ? 'Cloudflare' : null, indice: `titre « ${r.titre} »`, extrait: r.extrait.slice(0, 300) };
+   }
+-  if (r.statut === 403 || r.statut === 429) {
++  if (false as boolean) {
+     return { ...base, sorte: 'inconnu', fournisseur: null, indice: `statut HTTP ${r.statut} sans marqueur connu`, extrait: r.extrait.slice(0, 300) };
+   }
+   if (r.cookies) return { ...base, sorte: 'cookies', fournisseur: r.cookies.fournisseur, indice: 'bannière de consentement', refus: r.cookies.refus };
+
+## la sortie
+TAP version 13
+# Subtest: classe() : reCAPTCHA par son cadre
+ok 1 - classe() : reCAPTCHA par son cadre
+  ---
+  duration_ms: 21.5581
+  ...
+# Subtest: classe() : reCAPTCHA par son marqueur
+ok 2 - classe() : reCAPTCHA par son marqueur
+  ---
+  duration_ms: 0.6719
+  ...
+# Subtest: classe() : hCaptcha par son cadre
+ok 3 - classe() : hCaptcha par son cadre
+  ---
+  duration_ms: 0.9113
+  ...
+# Subtest: classe() : hCaptcha par son marqueur
+ok 4 - classe() : hCaptcha par son marqueur
+  ---
+  duration_ms: 0.4949
+  ...
+# Subtest: classe() : Turnstile par son cadre
+ok 5 - classe() : Turnstile par son cadre
+  ---
+  duration_ms: 0.5245
+  ...
+# Subtest: classe() : Turnstile par son marqueur
+ok 6 - classe() : Turnstile par son marqueur
+  ---
+  duration_ms: 1.1279
+  ...
+# Subtest: classe() : DataDome
+ok 7 - classe() : DataDome
+  ---
+  duration_ms: 0.6118
+  ...
+# Subtest: classe() : Arkose Labs
+ok 8 - classe() : Arkose Labs
+  ---
+  duration_ms: 0.7713
+  ...
+# Subtest: classe() : PerimeterX
+ok 9 - classe() : PerimeterX
+  ---
+  duration_ms: 0.7417
+  ...
+# Subtest: classe() : « Prove your humanity » de Reddit
+ok 10 - classe() : « Prove your humanity » de Reddit
+  ---
+  duration_ms: 0.925
+  ...
+# Subtest: classe() : texte français
+ok 11 - classe() : texte français
+  ---
+  duration_ms: 0.5418
+  ...
+# Subtest: classe() : « Just a moment… » de Cloudflare
+ok 12 - classe() : « Just a moment… » de Cloudflare
+  ---
+  duration_ms: 0.6389
+  ...
+# Subtest: classe() : « Attention Required! »
+ok 13 - classe() : « Attention Required! »
+  ---
+  duration_ms: 0.5421
+  ...
+# Subtest: classe() : 403 sans marqueur
+not ok 14 - classe() : 403 sans marqueur
+  ---
+  duration_ms: 1.4872
+  location: 'C:\\Users\\huefr\\AppData\\Local\\Temp\\propriete-rouge-4b99f775\\tests\\obstacles.test.js:40:3'
+  failureType: 'testCodeFailure'
+  error: 'aucun obstacle rendu'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: ~
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (C:\Users\huefr\AppData\Local\Temp\propriete-rouge-4b99f775\tests\obstacles.test.js:45:12)
+    Test.runInAsyncScope (node:async_hooks:211:14)
+    Test.run (node:internal/test_runner/test:934:25)
+    process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    async Test.processPendingSubtests (node:internal/test_runner/test:633:7)
+  ...
+# Subtest: classe() : 429 sans marqueur
+not ok 15 - classe() : 429 sans marqueur
+  ---
+  duration_ms: 1.2122
+  location: 'C:\\Users\\huefr\\AppData\\Local\\Temp\\propriete-rouge-4b99f775\\tests\\obstacles.test.js:40:3'
+  failureType: 'testCodeFailure'
+  error: 'aucun obstacle rendu'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: ~
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (C:\Users\huefr\AppData\Local\Temp\propriete-rouge-4b99f775\tests\obstacles.test.js:45:12)
+    Test.runInAsyncScope (node:async_hooks:211:14)
+    Test.run (node:internal/test_runner/test:934:25)
+    process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    async Test.processPendingSubtests (node:internal/test_runner/test:633:7)
+  ...
+# Subtest: classe() : bannière OneTrust
+ok 16 - classe() : bannière OneTrust
+  ---
+  duration_ms: 0.4189
+  ...
+# Subtest: classe() : bannière Didomi
+ok 17 - classe() : bannière Didomi
+  ---
+  duration_ms: 0.3447
+  ...
+# Subtest: classe() : bannière sans fournisseur connu
+ok 18 - classe() : bannière sans fournisseur connu
+  ---
+  duration_ms: 0.5376
+  ...
+# Subtest: classe() : page de connexion
+ok 19 - classe() : page de connexion
+  ---
+  duration_ms: 0.8566
+  ...
+# Subtest: classe() : page ordinaire
+ok 20 - classe() : page ordinaire
+  ---
+  duration_ms: 1.1825
+  ...
+# Subtest: classe() : page ordinaire en 200 avec le mot captcha dans une URL de lien
+ok 21 - classe() : page ordinaire en 200 avec le mot captcha dans une URL de lien
+  ---
+  duration_ms: 0.4563
+  ...
+# Subtest: obstacle-nomme-ou-inconnu : tout relevé en 403 ou 429 rend un obstacle
+not ok 22 - obstacle-nomme-ou-inconnu : tout relevé en 403 ou 429 rend un obstacle
+  ---
+  duration_ms: 2.4814
+  location: 'C:\\Users\\huefr\\AppData\\Local\\Temp\\propriete-rouge-4b99f775\\tests\\obstacles.test.js:52:1'
+  failureType: 'testCodeFailure'
+  error: 'statut 403 avec {} : null'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: ~
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (C:\Users\huefr\AppData\Local\Temp\propriete-rouge-4b99f775\tests\obstacles.test.js:58:14)
+    Test.runInAsyncScope (node:async_hooks:211:14)
+    Test.run (node:internal/test_runner/test:934:25)
+    process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    async Test.processPendingSubtests (node:internal/test_runner/test:633:7)
+  ...
+1..22
+# tests 22
+# suites 0
+# pass 19
+# fail 3
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1522.1936

@@ -1,0 +1,58 @@
+# ressource-octets-exacts : vue échouer sur un défaut planté, le 2026-12-02T14:20:53.119Z
+# témoin sans le défaut : code 0
+# avec le défaut : code 1
+
+## le défaut
+diff --git a/src/mcp/ressources.ts b/src/mcp/ressources.ts
+index 5a5f584..13747d8 100644
+--- a/src/mcp/ressources.ts
++++ b/src/mcp/ressources.ts
+@@ -127,7 +127,6 @@ export async function recupere(page: Page, enregistreur: EnregistreurReponses, c
+   const referer = page.url();
+   const accepte = (corps: Buffer): { ok: boolean; type: string | null; raison?: string } => {
+     const t = typeParOctets(corps);
+-    if (t === 'html') return { ok: false, type: t, raison: 'corps HTML (une page, pas le fichier) : refusé' };
+     if (!t && !accepteTout) return { ok: false, type: t, raison: 'type non reconnu par ses premiers octets : refusé (anyType: true pour l\'accepter)' };
+     return { ok: true, type: t };
+   };
+
+## la sortie
+TAP version 13
+# [browser] Restoring session: essai-tests
+# Subtest: ressource-octets-exacts : image protégée par le référent, octets identiques au fichier servi
+ok 1 - ressource-octets-exacts : image protégée par le référent, octets identiques au fichier servi
+  ---
+  duration_ms: 5451.9262
+  ...
+# [browser] Saving session: essai-tests
+# Subtest: ressource-octets-exacts : une visionneuse HTML est refusée et un autre moyen rend l image
+not ok 2 - ressource-octets-exacts : une visionneuse HTML est refusée et un autre moyen rend l image
+  ---
+  duration_ms: 181.7806
+  location: 'C:\\Users\\huefr\\AppData\\Local\\Temp\\propriete-rouge-61e7d4eb\\tests\\ressources.test.js:56:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + 'd5260ca7ac0d18ff1c75938f0e61419fedc423db6353b7e2bf1fdb4a9cffbcc1'
+    - 'fe55559762b3a89401a0e1eec433c54a38750af169b6b1fa51894bb8666503b3'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'fe55559762b3a89401a0e1eec433c54a38750af169b6b1fa51894bb8666503b3'
+  actual: 'd5260ca7ac0d18ff1c75938f0e61419fedc423db6353b7e2bf1fdb4a9cffbcc1'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (C:\Users\huefr\AppData\Local\Temp\propriete-rouge-61e7d4eb\tests\ressources.test.js:66:10)
+    async Test.run (node:internal/test_runner/test:935:9)
+    async Test.processPendingSubtests (node:internal/test_runner/test:633:7)
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 1
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 9793.0293

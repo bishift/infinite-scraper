@@ -7,7 +7,8 @@
 //    des clients MCP existants (décision de l'agent principal du 2 décembre 2026, rappelée dans le README) ;
 //  - « DB Reader » et « dbreader » dans la charte graphique : scripts/charte.js recopie la charte d'un projet voisin
 //    et la feuille produite dit d'où elle vient ;
-//  - ce fichier lui-même, qui doit nommer ce qu'il cherche.
+//  - ce fichier lui-même, qui doit nommer ce qu'il cherche ;
+//  - le registre verifie/ (preuves recopiées, défauts plantés qui nomment exprès ce que ce test doit voir).
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
@@ -20,8 +21,9 @@ const EXCEPTIONS = [
   { fichier: /^(package\.json|package-lock\.json|\.vscode\/mcp\.json|src\/mcp\/agentServer\.ts|README\.md)$/, mot: /prestast-infinite-scraper(-agent)?/i },
   { fichier: /^(scripts\/charte\.js|src\/server\/public\/doc\/charte\.css)$/, mot: /DB ?Reader|dbreader/i },
   { fichier: /^tests\/usage-initial\.test\.js$/, mot: /.*/ },
-  // les preuves de rouge du registre recopient des sorties et des patchs anciens : elles datent leur code
-  { fichier: /^verifie\/rouge\//, mot: /.*/ },
+  // le registre des propriétés : ses preuves recopient des sorties anciennes, et ses défauts plantés nomment exprès
+  // ce que ce test doit voir
+  { fichier: /^verifie\//, mot: /.*/ },
 ];
 
 test('usage-initial-retire : aucun fichier suivi hors de archive/ ne nomme l application d entreprise, DB Reader ou Keycloak', () => {

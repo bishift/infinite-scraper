@@ -1,0 +1,51 @@
+# captcha-jamais-touche : vue échouer sur un défaut planté, le 2026-12-02T14:19:38.751Z
+# témoin sans le défaut : code 0
+# avec le défaut : code 1
+
+## le défaut
+diff --git a/src/mcp/cible.ts b/src/mcp/cible.ts
+index 881d330..5aec1f7 100644
+--- a/src/mcp/cible.ts
++++ b/src/mcp/cible.ts
+@@ -126,7 +126,6 @@ export async function trouve(page: Page, selecteur: string, options: OptionsCibl
+   const count = await compte(retenu.locator(selecteur));
+   const visibles = await compte(retenu.locator(selecteur).filter({ visible: true }));
+   const locator = filtre(retenu).first();
+-  await refuseSiCaptcha(retenu, locator);
+   return { locator, frame: retenu, cible: await decrit(locator, selecteur, retenu, page, count, visibles) };
+ }
+
+## la sortie
+TAP version 13
+# [browser] Restoring session: essai-tests
+# [browser] Saving session: essai-tests
+# Subtest: captcha-jamais-touche : agent_open signale le faux CAPTCHA et un clic dedans est refusé ; l attente se résout à sa disparition
+not ok 1 - captcha-jamais-touche : agent_open signale le faux CAPTCHA et un clic dedans est refusé ; l attente se résout à sa disparition
+  ---
+  duration_ms: 3358.9637
+  location: 'C:\\Users\\huefr\\AppData\\Local\\Temp\\propriete-rouge-f719aba7\\tests\\obstacles.test.js:72:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    un clic dans un CAPTCHA doit être refusé
+    
+    false !== true
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (C:\Users\huefr\AppData\Local\Temp\propriete-rouge-f719aba7\tests\obstacles.test.js:78:10)
+    async Test.run (node:internal/test_runner/test:935:9)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 11388.9136
