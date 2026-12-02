@@ -1,0 +1,6 @@
+{
+  "navigateurs-hors-appdata": "Lot 3 : agentServer.ts reecrit (outils de pilotage deplaces dans outils-pilotage.ts) ; l'import de navigateurs reste le premier, et aucun nouveau fichier ne charge Playwright en valeur ni ne lance de navigateur hors de launcher.ts.",
+  "session-une-ouverture": "Lot 3 : agentServer.ts reecrit ; agent_open passe par outils-pilotage.ts qui appelle toujours session.ouvre ; agent_page_info et agent_list_tabs restent dans la file (HORS_FILE inchange).",
+  "file-ordre-arrivee": "Lot 3 : agentServer.ts reecrit ; le gestionnaire CallTool et HORS_FILE sont inchanges, toutes les actions passent par file.execute.",
+  "reseaux-sains": "Lot 3 : seul reseaux/README.md change (ligne du lot 3, aucun reseau nouveau)."
+}
