@@ -1,0 +1,38 @@
+[
+  {
+    "id": "barre-toujours-la",
+    "genre": "invariant",
+    "propriete": "Tout document du cadre principal d'un onglet du contexte piloté porte la barre (hôte accroché à <html>), après une navigation comme dans un nouvel onglet ; masquée, elle garde sa poignée. Demande Playwright et Chromium (sinon non éprouvé).",
+    "couvre": "src/mcp/barre.ts,src/mcp/barre-script.js,src/mcp/pilote.ts,tests/barre.test.js",
+    "commande": "node tests/lance.js --test-name-pattern=\"barre-toujours\" tests/barre.test.js",
+    "niveau": "echantillon",
+    "lu": "Relu Barre.prepare (liaisons et addInitScript sur le contexte), le script (cadre principal seulement, hote sur documentElement, MutationObserver qui le raccroche, relecture de l'etat a la naissance du document). Defaut plante : le script est pose par page.evaluate au lieu de addInitScript, il disparait a la navigation."
+  },
+  {
+    "id": "barre-hors-capture",
+    "genre": "postcondition",
+    "propriete": "Aucune capture rendue par le serveur ne contient la barre : la capture est identique, pixel pour pixel, à celle de la page dont la barre est retirée. Demande Playwright et Chromium (sinon non éprouvé).",
+    "couvre": "src/mcp/barre.ts,src/mcp/outils-pilotage.ts,tests/barre.test.js",
+    "commande": "node tests/lance.js --test-name-pattern=\"barre-hors-capture\" tests/barre.test.js",
+    "niveau": "echantillon",
+    "lu": "Relu les deux appels de capture de agent_screenshot (page et element), qui passent STYLE_CAPTURE. Defaut plante : l'option style est retiree de la capture de page."
+  },
+  {
+    "id": "barre-montre-l-action",
+    "genre": "etat",
+    "propriete": "Entre le début et la fin d'une action, la barre est en mode « action » (avec son animation) ; elle n'en sort que sur l'événement de fin ou d'échec de la file, jamais sur un délai. Demande Playwright et Chromium (sinon non éprouvé).",
+    "couvre": "src/mcp/barre.ts,src/mcp/pilote.ts,src/mcp/file.ts,tests/barre.test.js",
+    "commande": "node tests/lance.js --test-name-pattern=\"barre-montre\" tests/barre.test.js",
+    "niveau": "echantillon",
+    "lu": "Relu les ecouteurs debut et fin de la file dans pilote.ts et Barre.passe. Defaut plante : le mode action n'est plus pose au debut de l'action."
+  },
+  {
+    "id": "barre-invisible-a-l-agent",
+    "genre": "invariant",
+    "propriete": "Aucun outil de lecture (agent_read_text, agent_snapshot, agent_map, agent_extract) ne rend un texte de la barre. Demande Playwright et Chromium (sinon non éprouvé).",
+    "couvre": "src/mcp/barre-script.js,src/mcp/instantane.ts,src/browser/mapper.ts,tests/barre.test.js",
+    "commande": "node tests/lance.js --test-name-pattern=\"barre-invisible\" tests/barre.test.js",
+    "niveau": "echantillon",
+    "lu": "Relu la creation de l'hote (ombre fermee, hors de body) et les lectures : innerText de body, ariaSnapshot de body, parcours des ombres ouvertes de mapper.ts. Defaut plante : l'hote est accroche a body avec une ombre ouverte."
+  }
+]

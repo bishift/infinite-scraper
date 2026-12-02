@@ -1,0 +1,56 @@
+# erreurs-sans-ansi : vue échouer sur un défaut planté, le 2026-12-02T13:47:10.472Z
+# témoin sans le défaut : code 0
+# avec le défaut : code 1
+
+## le défaut
+diff --git a/src/mcp/erreurs.ts b/src/mcp/erreurs.ts
+index 7fa453d..cc38c61 100644
+--- a/src/mcp/erreurs.ts
++++ b/src/mcp/erreurs.ts
+@@ -23,7 +23,7 @@ export class ErreurAnnulation extends ErreurOutil {
+ const ANSI = /\u001b\[[0-9;?]*[A-Za-z]/g;
+ 
+ export function sansAnsi(texte: string): string {
+-  return texte.replace(ANSI, '');
++  return texte;
+ }
+ 
+ const FERMETURE = /Target page, context or browser has been closed|Target closed|Browser has been closed|browser has disconnected|Page closed|Frame was detached|has been closed/i;
+
+## la sortie
+TAP version 13
+# Subtest: erreurs-sans-ansi : traduisErreur retire les codes de couleur et garde la première ligne et le dernier état
+not ok 1 - erreurs-sans-ansi : traduisErreur retire les codes de couleur et garde la première ligne et le dernier état
+  ---
+  duration_ms: 22.896
+  location: 'C:\\Users\\huefr\\AppData\\Local\\Temp\\propriete-rouge-272ae31c\\tests\\cible.test.js:24:1'
+  failureType: 'testCodeFailure'
+  error: 'locator.click: Timeout 3000ms exceeded. (dernier état : \x1B[2m    - locator resolved to hidden <p></p>\x1B[22m)'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (C:\Users\huefr\AppData\Local\Temp\propriete-rouge-272ae31c\tests\cible.test.js:29:10)
+    Test.runInAsyncScope (node:async_hooks:211:14)
+    Test.run (node:internal/test_runner/test:934:25)
+    process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# [browser] Restoring session: essai-tests
+# [browser] Saving session: essai-tests
+# Subtest: élément remplacé : agent_press avec le sélecteur échoue vite avec un diagnostic ; sans sélecteur la touche va au champ actif
+ok 2 - élément remplacé : agent_press avec le sélecteur échoue vite avec un diagnostic ; sans sélecteur la touche va au champ actif
+  ---
+  duration_ms: 4463.436
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 1
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 6347.2672

@@ -1,0 +1,5 @@
+{
+  "fichier": "src/mcp/ressources.ts",
+  "remplacements": [["    if (t === 'html') return { ok: false, type: t, raison: 'corps HTML (une page, pas le fichier) : refusé' };\n", ""]],
+  "patch": "verifie/defauts/ressource-octets-exacts.patch"
+}

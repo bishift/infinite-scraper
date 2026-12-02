@@ -1,0 +1,54 @@
+# cible-visible-ou-dite : vue échouer sur un défaut planté, le 2026-12-02T13:45:13.857Z
+# témoin sans le défaut : code 0
+# avec le défaut : code 1
+
+## le défaut
+diff --git a/src/mcp/cible.ts b/src/mcp/cible.ts
+index 1bc512d..685e975 100644
+--- a/src/mcp/cible.ts
++++ b/src/mcp/cible.ts
+@@ -105,7 +105,7 @@ export async function trouve(page: Page, selecteur: string, options: OptionsCibl
+   if (!selecteur || typeof selecteur !== 'string') throw new ErreurOutil('Indiquer un sélecteur (selector) ou une référence (ref) d\'agent_snapshot.');
+   const timeout = options.timeoutMs ?? DELAI_CIBLE_MS;
+   const liste = cadres(page, options.frame);
+-  const filtre = (f: Frame) => (options.includeHidden ? f.locator(selecteur) : f.locator(selecteur).filter({ visible: true }));
++  const filtre = (f: Frame) => f.locator(selecteur);
+   const etat = options.includeHidden ? 'attached' : 'visible';
+ 
+   // Un cadre qui en contient déjà : pas d'attente. Sinon, on attend l'apparition dans l'un des cadres.
+
+## la sortie
+TAP version 13
+# [browser] Restoring session: essai-tests
+# [browser] Saving session: essai-tests
+# Subtest: premier visible : agent_wait_for et agent_read_text prennent le premier paragraphe visible et le disent
+not ok 1 - premier visible : agent_wait_for et agent_read_text prennent le premier paragraphe visible et le disent
+  ---
+  duration_ms: 2547.223
+  location: 'C:\\Users\\huefr\\AppData\\Local\\Temp\\propriete-rouge-b2a7e224\\tests\\cible.test.js:34:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + ''
+    - 'Premier paragraphe visible.'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'Premier paragraphe visible.'
+  actual: ''
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (C:\Users\huefr\AppData\Local\Temp\propriete-rouge-b2a7e224\tests\cible.test.js:43:10)
+    async Test.run (node:internal/test_runner/test:935:9)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 5250.9628

@@ -1,0 +1,5 @@
+{
+  "fichier": "src/mcp/obstacles.ts",
+  "remplacements": [["  if (r.statut === 403 || r.statut === 429) {", "  if (false as boolean) {"]],
+  "patch": "verifie/defauts/obstacle-nomme-ou-inconnu.patch"
+}

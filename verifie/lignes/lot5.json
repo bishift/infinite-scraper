@@ -1,0 +1,29 @@
+[
+  {
+    "id": "obstacle-nomme-ou-inconnu",
+    "genre": "postcondition",
+    "propriete": "Un relevé avec un statut HTTP 403 ou 429 rend toujours un obstacle, nommé si un marqueur ou un titre de défi est reconnu, « inconnu » avec son extrait sinon ; la liste des fournisseurs sert à nommer, jamais à admettre.",
+    "couvre": "src/mcp/obstacles.ts,tests/obstacles.test.js",
+    "commande": "node tests/lance.js --test-name-pattern=\"(classe|obstacle-nomme)\" tests/obstacles.test.js",
+    "niveau": "echantillon",
+    "lu": "Relu classe() : cadres et marqueurs de CAPTCHA, textes de defi humain, titres de defi, puis 403 et 429 avant les cookies et la connexion. Defaut plante : la branche des statuts 403 et 429 est retiree, seuls les fournisseurs connus donnent un obstacle."
+  },
+  {
+    "id": "captcha-jamais-touche",
+    "genre": "invariant",
+    "propriete": "Aucun outil d'action n'agit sur un élément d'un cadre de défi ou d'un marqueur de CAPTCHA reconnu : l'appel est refusé avec un message qui renvoie à l'humain (agent_wait_for_obstacle). Demande Playwright et Chromium (sinon non éprouvé).",
+    "couvre": "src/mcp/cible.ts,src/mcp/obstacles.ts,src/mcp/outils-pilotage.ts,tests/obstacles.test.js",
+    "commande": "node tests/lance.js --test-name-pattern=\"captcha-jamais\" tests/obstacles.test.js",
+    "niveau": "echantillon",
+    "lu": "Relu le refus dans trouve() (cadre de fournisseur connu ou ancetre marqueur de CAPTCHA) et agent_wait_for_obstacle. Defaut plante : le refus est retire de trouve()."
+  },
+  {
+    "id": "ressource-octets-exacts",
+    "genre": "postcondition",
+    "propriete": "Le fichier enregistré par agent_save_resource a exactement les octets servis (sha256), et jamais un corps HTML à la place d'une image ; le résultat liste tous les moyens essayés. Demande Playwright et Chromium (sinon non éprouvé).",
+    "couvre": "src/mcp/ressources.ts,tests/ressources.test.js",
+    "commande": "node tests/lance.js --test-name-pattern=\"ressource-octets\" tests/ressources.test.js",
+    "niveau": "echantillon",
+    "lu": "Relu typeParOctets, l'enregistreur de reponses (eviction a l'arrivee), candidatsDeLElement et recupere (quatre moyens, essais listes). Defaut plante : le refus du corps HTML est retire."
+  }
+]
