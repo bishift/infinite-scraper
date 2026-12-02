@@ -1,0 +1,50 @@
+# barre-toujours-la : vue échouer sur un défaut planté, le 2026-12-02T13:53:50.597Z
+# témoin sans le défaut : code 0
+# avec le défaut : code 1
+
+## le défaut
+diff --git a/src/mcp/barre.ts b/src/mcp/barre.ts
+index 0002d58..a692c97 100644
+--- a/src/mcp/barre.ts
++++ b/src/mcp/barre.ts
+@@ -39,7 +39,8 @@ export class Barre extends EventEmitter {
+     this.pagePilotee = pagePilotee;
+     await context.exposeBinding('__aisEtatBarre__', (source) => this.etatPour(source.page));
+     await context.exposeBinding('__aisGesteBarre__', (_source, geste: GesteBarre) => this.geste(geste));
+-    await context.addInitScript(SCRIPT);
++    for (const p of context.pages()) await p.evaluate(SCRIPT).catch(() => undefined);
++    context.on('page', (p) => { p.evaluate(SCRIPT).catch(() => undefined); });
+   }
+ 
+   etatPour(page: Page | null): EtatBarre {
+
+## la sortie
+TAP version 13
+# [browser] Restoring session: essai-tests
+# [browser] Saving session: essai-tests
+# Subtest: barre-toujours-la : l hôte de la barre est dans chaque document, après une navigation et dans un nouvel onglet
+not ok 1 - barre-toujours-la : l hôte de la barre est dans chaque document, après une navigation et dans un nouvel onglet
+  ---
+  duration_ms: 3421.6576
+  location: 'C:\\Users\\huefr\\AppData\\Local\\Temp\\propriete-rouge-2eb12a50\\tests\\barre.test.js:27:1'
+  failureType: 'testCodeFailure'
+  error: 'barre absente après agent_open'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (C:\Users\huefr\AppData\Local\Temp\propriete-rouge-2eb12a50\tests\barre.test.js:30:10)
+    async Test.run (node:internal/test_runner/test:935:9)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 7257.4604

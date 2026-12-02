@@ -1,0 +1,59 @@
+# barre-invisible-a-l-agent : vue échouer sur un défaut planté, le 2026-12-02T14:00:51.889Z
+# témoin sans le défaut : code 0
+# avec le défaut : code 1
+
+## le défaut
+diff --git a/src/mcp/barre-script.js b/src/mcp/barre-script.js
+index 0f7a469..3faf2cf 100644
+--- a/src/mcp/barre-script.js
++++ b/src/mcp/barre-script.js
+@@ -15,7 +15,7 @@
+   var hote = document.createElement('ais-barre');
+   hote.id = 'ais-barre-hote';
+   hote.setAttribute('style', 'all: initial; position: fixed; top: 0; left: 50%; transform: translateX(-50%); z-index: 2147483647; pointer-events: none; display: block;');
+-  var racine = hote.attachShadow({ mode: 'closed' });
++  var racine = hote.attachShadow({ mode: 'open' });
+   racine.innerHTML = [
+     '<style>',
+     ':host { all: initial; }',
+@@ -90,7 +90,7 @@
+   }
+ 
+   function accroche() {
+-    var html = document.documentElement;
++    var html = document.body;
+     if (!html) return false;
+     if (hote.parentNode !== html) html.appendChild(hote);
+     return true;
+
+## la sortie
+TAP version 13
+# [browser] Restoring session: essai-tests
+# [mapper] Mapped: http://127.0.0.1:62613/simple.html → 127-0-0-1-simple-html.json (7 elements)
+# [browser] Saving session: essai-tests
+# Subtest: barre-invisible-a-l-agent : aucun outil de lecture ne rend un texte de la barre
+not ok 1 - barre-invisible-a-l-agent : aucun outil de lecture ne rend un texte de la barre
+  ---
+  duration_ms: 2679.3545
+  location: 'C:\\Users\\huefr\\AppData\\Local\\Temp\\propriete-rouge-bbf44541\\tests\\barre.test.js:39:1'
+  failureType: 'testCodeFailure'
+  error: 'texte de la barre rendu : "url: http://127.0.0.1:62613/simple.html\\nreferences: 3\\n\\n── cadre 0 : principal ──\\n- heading \\"Page simple\\" [level=1]\\n- text: Champ\\n- textbox \\"Champ\\" [ref=1]\\n- button \\"Valider\\" [ref=2]\\n- paragraph\\n- status:\\n  - text: snapshot\\n  - button \\"Masquer la barre\\": ▴ [ref=3]"'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (C:\Users\huefr\AppData\Local\Temp\propriete-rouge-bbf44541\tests\barre.test.js:47:34)
+    async Test.run (node:internal/test_runner/test:935:9)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 6614.6331

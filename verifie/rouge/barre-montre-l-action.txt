@@ -1,0 +1,48 @@
+# barre-montre-l-action : vue échouer sur un défaut planté, le 2026-12-02T14:00:08.208Z
+# témoin sans le défaut : code 0
+# avec le défaut : code 1
+
+## le défaut
+diff --git a/src/mcp/pilote.ts b/src/mcp/pilote.ts
+index 45c8f6c..ee1f7df 100644
+--- a/src/mcp/pilote.ts
++++ b/src/mcp/pilote.ts
+@@ -38,7 +38,6 @@ export class Pilote {
+     });
+     // La barre suit les événements de la file : début et fin (ou échec) de chaque action, nombre d'appels en attente.
+     // Aucun délai : le mode « action » ne sort que sur l'événement de fin.
+-    this.file.on('debut', (e: EvenementFile) => this.barre.passe('action', e.libelle ?? e.nom, e.enAttente));
+     this.file.on('fin', (e: EvenementFile) => {
+       if (e.ok) this.barre.passe('repos', TEXTE_REPOS, e.enAttente);
+       else this.barre.passe('echec', `Échec de ${e.nom} : ${sansAnsi(e.erreur ?? '').split('\n')[0].slice(0, 160)}`, e.enAttente);
+
+## la sortie
+TAP version 13
+# [browser] Restoring session: essai-tests
+# [browser] Saving session: essai-tests
+# Subtest: barre-montre-l-action : pendant une action la barre est en mode action, après elle revient au repos
+not ok 1 - barre-montre-l-action : pendant une action la barre est en mode action, après elle revient au repos
+  ---
+  duration_ms: 4917.3727
+  location: 'C:\\Users\\huefr\\AppData\\Local\\Temp\\propriete-rouge-e536e251\\tests\\barre.test.js:50:1'
+  failureType: 'testCodeFailure'
+  error: 'la barre n est pas passée en mode action pendant l attente'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (C:\Users\huefr\AppData\Local\Temp\propriete-rouge-e536e251\tests\barre.test.js:60:10)
+    async Test.run (node:internal/test_runner/test:935:9)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 53406.9329

@@ -1,0 +1,49 @@
+# barre-hors-capture : vue échouer sur un défaut planté, le 2026-12-02T13:56:17.254Z
+# témoin sans le défaut : code 0
+# avec le défaut : code 1
+
+## le défaut
+diff --git a/src/mcp/outils-pilotage.ts b/src/mcp/outils-pilotage.ts
+index 55cf881..a21c4cc 100644
+--- a/src/mcp/outils-pilotage.ts
++++ b/src/mcp/outils-pilotage.ts
+@@ -537,7 +537,7 @@ export async function executePilotage(pilote: Pilote, nom: string, args: Record<
+         cible = c.cible;
+         image = await c.locator.screenshot({ path: fichier, timeout: delai, style: STYLE_CAPTURE });
+       } else {
+-        image = await p.screenshot({ path: fichier, fullPage: args.fullPage === true, style: STYLE_CAPTURE });
++        image = await p.screenshot({ path: fichier, fullPage: args.fullPage === true });
+       }
+       return {
+         content: [
+
+## la sortie
+TAP version 13
+# [browser] Restoring session: essai-tests
+# [browser] Saving session: essai-tests
+# Subtest: barre-hors-capture : la zone de la barre dans la capture est celle de la page
+not ok 1 - barre-hors-capture : la zone de la barre dans la capture est celle de la page
+  ---
+  duration_ms: 13413.0157
+  location: 'C:\\Users\\huefr\\AppData\\Local\\Temp\\propriete-rouge-8bf2e116\\tests\\barre.test.js:67:1'
+  failureType: 'testCodeFailure'
+  error: 'la capture du serveur diffère de la page sans barre : la barre y paraît'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (C:\Users\huefr\AppData\Local\Temp\propriete-rouge-8bf2e116\tests\barre.test.js:76:10)
+    async Test.run (node:internal/test_runner/test:935:9)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 68297.9643
