@@ -31,6 +31,8 @@ export interface MappedElement {
   id: string | null;
   visible: boolean;
   interactable: boolean;
+  /** Nom ou URL de l'iframe qui contient l'élément (absent pour le cadre principal). */
+  cadre?: string;
 }
 
 export interface PageMap {

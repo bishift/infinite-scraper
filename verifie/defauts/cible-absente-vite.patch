@@ -1,0 +1,13 @@
+diff --git a/src/mcp/cible.ts b/src/mcp/cible.ts
+index 1bc512d..8959a52 100644
+--- a/src/mcp/cible.ts
++++ b/src/mcp/cible.ts
+@@ -118,7 +118,7 @@ export async function trouve(page: Page, selecteur: string, options: OptionsCibl
+     } catch (e) {
+       // L'onglet fermé pendant l'attente (par l'humain) : ce n'est pas un sélecteur faux, erreurs.ts le dit.
+       if (page.isClosed()) throw new Error('Target page, context or browser has been closed');
+-      if (e instanceof AggregateError) throw await diagnostic(page, selecteur, liste, options, timeout);
++      if (e instanceof AggregateError) { const l = page.locator(selecteur).first(); return { locator: l, frame: page.mainFrame(), cible: await decrit(l, selecteur, page.mainFrame(), page, 0, 0) }; }
+       throw e;
+     }
+   }

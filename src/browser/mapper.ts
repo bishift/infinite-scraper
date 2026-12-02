@@ -47,28 +47,16 @@ export function listPageMaps(): PageMap[] {
     .filter((p): p is PageMap => p !== null);
 }
 
-// ─── Main mapping function ─────────────────────────────────────────────────────
-
-export async function mapPage(page: Page, url: string): Promise<PageMap> {
-  const slug = urlToSlug(url);
-  const filePath = getPageMapPath(slug);
-
-  // Check if we already have a recent map (within 5 minutes) to avoid re-mapping on every navigation
-  const existing = readJson<PageMap | null>(filePath, null);
-  if (existing) {
-    const age = Date.now() - new Date(existing.capturedAt).getTime();
-    if (age < 5 * 60 * 1000) {
-      return existing; // use cached map
-    }
-  }
-
-  // Le titre des écrans AI nomme la personne (« Adhérent : Madame NOM PRÉNOM ») : masqué avant enregistrement.
-  // Une carte décrit un écran, pas un contrat : la carte d'un écran est la même pour tous les contrats (dernière visite).
-  const title = maskPersonInTitle(await page.title().catch(() => ''));
-
-  const elements = await page.evaluate((): MappedElement[] => {
+function collecteElements(): MappedElement[] {
     // ── Selector builder (same logic as recorder) ─────────────────────────────
+    // Un élément dans une ombre ouverte : sélecteur de son hôte, un espace, puis son sélecteur dans la racine
+    // (le CSS de Playwright traverse la frontière). Son libellé se cherche dans sa propre racine.
     function buildSelector(el: Element): string {
+      const racine = el.getRootNode();
+      if (racine instanceof ShadowRoot) return buildSelector(racine.host) + ' ' + selecteurDansRacine(el);
+      return selecteurDansRacine(el);
+    }
+    function selecteurDansRacine(el: Element): string {
       if (!el || el === document.body) return 'body';
       const htmlEl = el as HTMLElement;
       if (htmlEl.id) return '#' + CSS.escape(htmlEl.id);
@@ -104,7 +92,7 @@ export async function mapPage(page: Page, url: string): Promise<PageMap> {
       if (labelledBy) {
         const text = labelledBy
           .split(' ')
-          .map((id) => document.getElementById(id)?.textContent?.trim() ?? '')
+          .map((id) => (el.getRootNode() as Document | ShadowRoot).getElementById(id)?.textContent?.trim() ?? '')
           .filter(Boolean)
           .join(' ');
         if (text) return text;
@@ -114,7 +102,7 @@ export async function mapPage(page: Page, url: string): Promise<PageMap> {
 
       const inputEl = el as HTMLInputElement;
       if (inputEl.id) {
-        const label = document.querySelector<HTMLLabelElement>(`label[for="${CSS.escape(inputEl.id)}"]`);
+        const label = (el.getRootNode() as Document | ShadowRoot).querySelector<HTMLLabelElement>(`label[for="${CSS.escape(inputEl.id)}"]`);
         const text = label?.textContent?.trim();
         if (text) return text;
       }
@@ -154,7 +142,12 @@ export async function mapPage(page: Page, url: string): Promise<PageMap> {
     const results: MappedElement[] = [];
     const seen = new Set<string>();
 
-    document.querySelectorAll(INTERACTIVE_SELECTORS).forEach((el) => {
+    const trouves: Element[] = [];
+    (function parcours(racine: Document | ShadowRoot) {
+      racine.querySelectorAll(INTERACTIVE_SELECTORS).forEach((e) => trouves.push(e));
+      racine.querySelectorAll('*').forEach((e) => { if (e.shadowRoot) parcours(e.shadowRoot); });
+    })(document);
+    trouves.forEach((el) => {
       const selector = buildSelector(el);
       if (seen.has(selector)) return;
       seen.add(selector);
@@ -162,7 +155,7 @@ export async function mapPage(page: Page, url: string): Promise<PageMap> {
       const htmlEl = el as HTMLElement;
       const inputEl = el as HTMLInputElement;
       const rect = htmlEl.getBoundingClientRect();
-      const visible = rect.width > 0 && rect.height > 0 && htmlEl.offsetParent !== null;
+      const visible = rect.width > 0 && rect.height > 0 && (htmlEl.offsetParent !== null || getComputedStyle(htmlEl).position === 'fixed');
 
       results.push({
         selector,
@@ -177,7 +170,41 @@ export async function mapPage(page: Page, url: string): Promise<PageMap> {
     });
 
     return results;
-  });
+  }
+
+// ─── Main mapping function ─────────────────────────────────────────────────────
+
+export interface OptionsCarte {
+  /** Ignore la carte de moins de cinq minutes déjà enregistrée (le serveur MCP décrit toujours la page actuelle). */
+  sansCache?: boolean;
+}
+
+export async function mapPage(page: Page, url: string, options: OptionsCarte = {}): Promise<PageMap> {
+  const slug = urlToSlug(url);
+  const filePath = getPageMapPath(slug);
+
+  // Check if we already have a recent map (within 5 minutes) to avoid re-mapping on every navigation
+  // (ligne de commande seulement : le serveur MCP passe sansCache, car une page à application unique change sans
+  // changer d'URL).
+  const existing = options.sansCache ? null : readJson<PageMap | null>(filePath, null);
+  if (existing) {
+    const age = Date.now() - new Date(existing.capturedAt).getTime();
+    if (age < 5 * 60 * 1000) {
+      return existing; // use cached map
+    }
+  }
+
+  // Le titre des écrans AI nomme la personne (« Adhérent : Madame NOM PRÉNOM ») : masqué avant enregistrement.
+  // Une carte décrit un écran, pas un contrat : la carte d'un écran est la même pour tous les contrats (dernière visite).
+  const title = maskPersonInTitle(await page.title().catch(() => ''));
+
+  // Tous les cadres : un élément d'une iframe porte le nom (ou l'URL) de son cadre.
+  const elements: MappedElement[] = [];
+  for (const frame of page.frames()) {
+    const duCadre = await frame.evaluate(collecteElements).catch(() => [] as MappedElement[]);
+    const cadre = frame === page.mainFrame() ? null : (frame.name() || frame.url());
+    for (const e of duCadre) elements.push(cadre ? { ...e, cadre } : e);
+  }
 
   const pageMap: PageMap = {
     url,

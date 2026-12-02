@@ -74,6 +74,8 @@ export const RUBRIQUES: Rubrique[] = [
         titre: 'Format des macros', icone: 'code', resume: 'Chaque action et ses options, pour retoucher une macro enregistrée.' },
       { slug: 'contribuer', sorte: 'source', source: 'docs/documentation.md',
         titre: 'Faire évoluer la documentation', icone: 'pen-nib', resume: 'Organisation de cette documentation, ajout d’une page, verrous.' },
+      { slug: 'reseaux', sorte: 'source', source: 'reseaux/README.md',
+        titre: 'Réseaux de Petri du serveur MCP', icone: 'project-diagram', resume: 'Les états de la session, de la file des appels, de la barre et des obstacles, et ce que chaque réseau a fait trouver.' },
       { slug: 'archives', sorte: 'source', source: 'archive/README.md',
         titre: 'Archives', icone: 'archive', resume: 'Macros et fichiers retirés du projet, et pourquoi.' },
     ],

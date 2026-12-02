@@ -1,0 +1,13 @@
+diff --git a/src/mcp/cible.ts b/src/mcp/cible.ts
+index 1bc512d..685e975 100644
+--- a/src/mcp/cible.ts
++++ b/src/mcp/cible.ts
+@@ -105,7 +105,7 @@ export async function trouve(page: Page, selecteur: string, options: OptionsCibl
+   if (!selecteur || typeof selecteur !== 'string') throw new ErreurOutil('Indiquer un sélecteur (selector) ou une référence (ref) d\'agent_snapshot.');
+   const timeout = options.timeoutMs ?? DELAI_CIBLE_MS;
+   const liste = cadres(page, options.frame);
+-  const filtre = (f: Frame) => (options.includeHidden ? f.locator(selecteur) : f.locator(selecteur).filter({ visible: true }));
++  const filtre = (f: Frame) => f.locator(selecteur);
+   const etat = options.includeHidden ? 'attached' : 'visible';
+ 
+   // Un cadre qui en contient déjà : pas d'attente. Sinon, on attend l'apparition dans l'un des cadres.
