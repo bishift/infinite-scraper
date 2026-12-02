@@ -1,0 +1,5 @@
+{
+  "fichier": "src/mcp/cible.ts",
+  "remplacements": [["const filtre = (f: Frame) => (options.includeHidden ? f.locator(selecteur) : f.locator(selecteur).filter({ visible: true }));", "const filtre = (f: Frame) => f.locator(selecteur);"]],
+  "patch": "verifie/defauts/cible-visible-ou-dite.patch"
+}

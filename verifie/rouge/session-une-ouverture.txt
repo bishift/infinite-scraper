@@ -1,0 +1,128 @@
+# session-une-ouverture : vue échouer sur un défaut planté, le 2026-12-02T13:37:43.354Z
+# témoin sans le défaut : code 0
+# avec le défaut : code 1
+
+## le défaut
+diff --git a/src/mcp/session.ts b/src/mcp/session.ts
+index 10a1597..55e4beb 100644
+--- a/src/mcp/session.ts
++++ b/src/mcp/session.ts
+@@ -52,8 +52,8 @@ export class SessionPilotee {
+       const ignore = nomDemande && nomDemande !== this.nom ? nomDemande : undefined;
+       return { navigateur: this.navigateur!, nomIgnore: ignore };
+     }
+-    if (this.etat === 'en_ouverture' && this.ouverture) {
+-      const navigateur = await this.ouverture;
++    if (false as boolean) {
++      const navigateur = await this.ouverture!;
+       const ignore = nomDemande && nomDemande !== this.nom ? nomDemande : undefined;
+       return { navigateur, nomIgnore: ignore };
+     }
+
+## la sortie
+TAP version 13
+# [browser] Restoring session: essai-tests
+# [browser] Saving session: essai-tests
+# Subtest: un outil envoyé pendant agent_open attend l ouverture, puis répond avec l URL ouverte
+ok 1 - un outil envoyé pendant agent_open attend l ouverture, puis répond avec l URL ouverte
+  ---
+  duration_ms: 7008.8046
+  ...
+# [browser] Restoring session: essai-tests
+# [browser] Saving session: essai-tests
+# Subtest: deux agent_open simultanés ne lancent qu un navigateur
+ok 2 - deux agent_open simultanés ne lancent qu un navigateur
+  ---
+  duration_ms: 4936.7388
+  ...
+# [browser] Restoring session: essai-tests
+# [browser] Restoring session: essai-tests
+# [browser] Saving session: essai-tests
+# Subtest: deux ouvertures simultanées de la session, sans la file (comme deux agent_open), ne lancent qu un navigateur
+not ok 3 - deux ouvertures simultanées de la session, sans la file (comme deux agent_open), ne lancent qu un navigateur
+  ---
+  duration_ms: 19998.3858
+  location: 'C:\\Users\\huefr\\AppData\\Local\\Temp\\propriete-rouge-060eeec5\\tests\\session.test.js:44:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected "actual" to be reference-equal to "expected":
+    + actual - expected ... Lines skipped
+    
+      {
+    +   browser: <ref *1> Browser {
+    -   browser: <ref *13> Browser {
+          _browserType: [BrowserType],
+          _channel: [EventEmitter],
+    ...
+          },
+          _eventsCount: 1,
+    +     _guid: 'browser@aa18ca49ce65a6d40707b146b2e75ffc',
+    -     _guid: 'browser@2804bd056a96a7e33534f5a548d60d37',
+          _initializer: [Object],
+          _instrumentation: {},
+    ...
+          _name: 'chromium',
+          _objects: Map(1) {
+    +       'browser-context@ea275d791117800114a5e71d7d18d4b8' => <ref *15> BrowserContext {
+    -       'browser-context@62204c8beb68d27610c5f19dbd2ff69f' => <ref *15> BrowserContext {
+              _bindings: [Map],
+    +         _browser: [Circular *1],
+    -         _browser: [Circular *13],
+              _channel: [EventEmitter],
+              _closedPromise: [Promise],
+    ...
+              _eventsCount: 2,
+              _forReuse: false,
+    +         _guid: 'browser-context@ea275d791117800114a5e71d7d18d4b8',
+    -         _guid: 'browser-context@62204c8beb68d27610c5f19dbd2ff69f',
+              _harRecorders: Map(0) {},
+              _harRouters: [],
+    ...
+              _maxListeners: 0,
+              _objects: Map(4) {
+    +           'cdp-session@b3f4b29d3aa92d51d7ebd419deabd75f' => [CDPSession],
+    +           'page@c84d7f22e10c95dd968c775fef0d46cb' => [Page],
+    +           'request-context@6009d97bd06ac3b187a8e769974dc1ca' => <ref *28> APIRequestContext {
+    -           'cdp-session@ac8560485e2a2cf8d8b39e02b1b2be74' => [CDPSession],
+    -           'page@a2aefbaf743cb8c840ec69bb102199c3' => [Page],
+    -           'request-context@04240be1089c4ab3ec0bfcaf437e0b77' => <ref *28> APIRequestContext {
+                  _channel: [EventEmitter],
+                  _checkUrlAllowed: [Function (anonymous)],
+    +             _connection: <ref *2> Connection {
+    -             _connection: <ref *1> Connection {
+                    _callbacks: Map(0) {},
+                    _events: [Object: null prototype] {},
+    ...
+                          on: [Function: addListener]
+                        },
+    +                   _connection: [Circular *2],
+    -                   _connection: [Circular *1],
+                        _eventToSubscriptionMapping: Map(0) {},
+                        _events: [Object: null prototype] {},
+    ...
+                                on: [Function: addListener]
+                              },
+    +                         _connection: [Circular *2],
+    -                         _connection: [Circular *1],
+                              _eventToSubscriptionMapping: Map(0) {},
+    ...
+    ...
+  code: 'ERR_TEST_FAILURE'
+  ...
+# [browser] Restoring session: essai-tests
+# [browser] Restoring session: essai-tests
+# [browser] Saving session: essai-tests
+# Subtest: navigateur arrêté hors du serveur : la session est perdue et le dit, puis agent_open relance proprement
+ok 4 - navigateur arrêté hors du serveur : la session est perdue et le dit, puis agent_open relance proprement
+  ---
+  duration_ms: 10805.642
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 3
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 299622.0678

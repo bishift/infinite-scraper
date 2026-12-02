@@ -1,0 +1,38 @@
+[
+  {
+    "id": "cible-visible-ou-dite",
+    "genre": "postcondition",
+    "propriete": "Un outil qui vise « le premier élément » prend le premier élément visible (sauf includeHidden) et rend la description de ce qu'il a pris : nombre d'éléments, dont visibles, balise, début de texte, cadre. Demande Playwright et Chromium (sinon non éprouvé).",
+    "couvre": "src/mcp/cible.ts,src/mcp/outils-pilotage.ts,tests/cible.test.js",
+    "commande": "node tests/lance.js --test-name-pattern=\"premier visible\" tests/cible.test.js",
+    "niveau": "echantillon",
+    "lu": "Relu trouve() (filtre visible, attente par Promise.any des cadres, description par decrit) et vise() dans outils-pilotage.ts (ref, role, text, selector). Defaut plante : le filtre visible est retire, le paragraphe vide et cache est lu."
+  },
+  {
+    "id": "cible-absente-vite",
+    "genre": "postcondition",
+    "propriete": "Un sélecteur qui ne correspond à rien échoue en moins de timeoutMs plus une marge, avec le nombre d'éléments trouvés et le compte du sélecteur relâché, au lieu d'attendre les 30 s de Playwright ; sans sélecteur, agent_press envoie la touche à l'élément qui a le focus. Demande Playwright et Chromium (sinon non éprouvé).",
+    "couvre": "src/mcp/cible.ts,src/mcp/outils-pilotage.ts,tests/cible.test.js",
+    "commande": "node tests/lance.js --test-name-pattern=\"agent_press avec\" tests/cible.test.js",
+    "niveau": "echantillon",
+    "lu": "Relu trouve() et diagnostic() (comptes par cadre, selecteur relache, conseil agent_press sans selecteur) et le cas agent_press. Defaut plante : repli sur page.locator(selector).first() comme avant le lot 3."
+  },
+  {
+    "id": "action-annonce-onglet",
+    "genre": "postcondition",
+    "propriete": "Un clic qui ouvre un nouvel onglet ou une fenêtre surgissante le dit dans son résultat, avec l'index de l'onglet et son URL. Demande Playwright et Chromium (sinon non éprouvé).",
+    "couvre": "src/mcp/action.ts,src/mcp/outils-pilotage.ts,tests/actions.test.js",
+    "commande": "node tests/lance.js --test-name-pattern=\"nouvel onglet\" tests/actions.test.js",
+    "niveau": "echantillon",
+    "lu": "Relu agit() : ecoute framenavigated du cadre principal et context page pendant le geste, attente domcontentloaded bornee, dialogues et telechargements par l'Observateur. Defaut plante : l'ecoute de context page est retiree."
+  },
+  {
+    "id": "erreurs-sans-ansi",
+    "genre": "invariant",
+    "propriete": "Aucun message d'erreur rendu par le serveur ne contient de code de couleur ANSI ; le message garde la première ligne de Playwright et le dernier état de son journal.",
+    "couvre": "src/mcp/erreurs.ts,tests/cible.test.js",
+    "commande": "node tests/lance.js --test-name-pattern=\"(erreurs-sans-ansi|agent_press avec)\" tests/cible.test.js",
+    "niveau": "echantillon",
+    "lu": "Relu sansAnsi et traduisErreur (fermeture, journal d'appel, ErreurOutil). Defaut plante : le nettoyage des codes ANSI est retire."
+  }
+]

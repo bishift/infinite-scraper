@@ -1,0 +1,5 @@
+{
+  "fichier": "src/mcp/cible.ts",
+  "remplacements": [["      if (e instanceof AggregateError) throw await diagnostic(page, selecteur, liste, options, timeout);", "      if (e instanceof AggregateError) { const l = page.locator(selecteur).first(); return { locator: l, frame: page.mainFrame(), cible: await decrit(l, selecteur, page.mainFrame(), page, 0, 0) }; }"]],
+  "patch": "verifie/defauts/cible-absente-vite.patch"
+}

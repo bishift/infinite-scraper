@@ -1,0 +1,64 @@
+# session-perdue-dite : vue échouer sur un défaut planté, le 2026-12-02T13:39:21.063Z
+# témoin sans le défaut : code 0
+# avec le défaut : code 1
+
+## le défaut
+diff --git a/src/mcp/session.ts b/src/mcp/session.ts
+index 10a1597..b1e222f 100644
+--- a/src/mcp/session.ts
++++ b/src/mcp/session.ts
+@@ -40,7 +40,7 @@ export class SessionPilotee {
+   /** Vivante : navigateur connecté et au moins un onglet ouvert. */
+   vivante(): boolean {
+     const n = this.navigateur;
+-    return !!n && n.browser.isConnected() && n.context.pages().some((p) => !p.isClosed());
++    return !!n && n.browser.isConnected() && !n.page.isClosed();
+   }
+ 
+   /**
+
+## la sortie
+TAP version 13
+# [browser] Restoring session: essai-tests
+# Subtest: l onglet piloté fermé par l humain pendant une attente : message clair, puis l onglet restant est piloté
+not ok 1 - l onglet piloté fermé par l humain pendant une attente : message clair, puis l onglet restant est piloté
+  ---
+  duration_ms: 4868.4408
+  location: 'C:\\Users\\huefr\\AppData\\Local\\Temp\\propriete-rouge-7f4ddef3\\tests\\session.test.js:64:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    {"error":"La fenêtre pilotée a été fermée. Appeler agent_open pour relancer un navigateur."}
+    
+    true !== false
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: false
+  actual: true
+  operator: 'strictEqual'
+  stack: |-
+    C:\Users\huefr\AppData\Local\Temp\propriete-rouge-7f4ddef3\tests\session.test.js:76:10
+    runNextTicks (node:internal/process/task_queues:65:5)
+    process.processImmediate (node:internal/timers:459:9)
+    process.callbackTrampoline (node:internal/async_hooks:130:17)
+    async avecClient (C:\Users\huefr\AppData\Local\Temp\propriete-rouge-7f4ddef3\tests\session.test.js:20:9)
+    async Test.run (node:internal/test_runner/test:935:9)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# [browser] Restoring session: essai-tests
+# [browser] Restoring session: essai-tests
+# [browser] Saving session: essai-tests
+# Subtest: navigateur arrêté hors du serveur : la session est perdue et le dit, puis agent_open relance proprement
+ok 2 - navigateur arrêté hors du serveur : la session est perdue et le dit, puis agent_open relance proprement
+  ---
+  duration_ms: 3013.779
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 1
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 8096.5841

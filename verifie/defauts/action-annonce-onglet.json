@@ -1,0 +1,5 @@
+{
+  "fichier": "src/mcp/action.ts",
+  "remplacements": [["  context.on('page', surOnglet);\n", ""]],
+  "patch": "verifie/defauts/action-annonce-onglet.patch"
+}

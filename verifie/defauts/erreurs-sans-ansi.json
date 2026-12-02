@@ -1,0 +1,5 @@
+{
+  "fichier": "src/mcp/erreurs.ts",
+  "remplacements": [["  return texte.replace(ANSI, '');", "  return texte;"]],
+  "patch": "verifie/defauts/erreurs-sans-ansi.patch"
+}
