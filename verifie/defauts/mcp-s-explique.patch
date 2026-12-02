@@ -1,0 +1,13 @@
+diff --git a/src/mcp/agentServer.ts b/src/mcp/agentServer.ts
+index cb25903..fc94ddb 100644
+--- a/src/mcp/agentServer.ts
++++ b/src/mcp/agentServer.ts
+@@ -213,7 +213,7 @@ export function creeServeur() {
+   const version = JSON.parse(fs.readFileSync(path.join(RACINE_DEPOT, 'package.json'), 'utf8')).version as string;
+   const server = new Server(
+     { name: 'prestast-infinite-scraper-agent', title: 'Infinite Scrapper', version },
+-    { capabilities: { tools: {}, resources: {} }, instructions: INSTRUCTIONS },
++    { capabilities: { tools: {}, resources: {} } },
+   );
+ 
+   server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: TOOLS }));

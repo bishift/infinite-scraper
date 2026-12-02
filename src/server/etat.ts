@@ -160,7 +160,7 @@ function verifSession(): Verification {
   const nom = loadConfig().sessionName;
   const ok = fs.existsSync(path.join(racine(), 'sessions', `${nom}.json`));
   return { id: 'session', titre: 'Session de navigateur', niveau: 'info',
-    constat: ok ? `Session « ${nom} » enregistrée : ses cookies sont repris à chaque exécution.` : `Pas encore de session « ${nom} » : elle sera créée à la première exécution (connexion par le SSO Windows).` };
+    constat: ok ? `Session « ${nom} » enregistrée : ses cookies sont repris à chaque exécution.` : `Pas encore de session « ${nom} » : elle sera créée à la première exécution (une connexion faite dans la fenêtre s'y garde).` };
 }
 
 const TITRE_SITE = 'Site de départ (baseUrl)';
@@ -193,24 +193,9 @@ async function verifSite(): Promise<Verification> {
   }
 }
 
-function verifDbReader(): Verification {
-  const dbr = path.join(racine(), '..', 'dbreader', 'config', 'macros');
-  if (!fs.existsSync(dbr)) return { id: 'dbreader', titre: 'Macros de DB Reader', niveau: 'info', constat: 'DB Reader absent à côté d’Infinite Scrapper : pas de comparaison.' };
-  const differentes: string[] = [];
-  const communes = fs.readdirSync(dbr).filter((f) => f.endsWith('.json'));
-  for (const f of communes) {
-    const ici = path.join(racine(), 'data', 'macros', f);
-    if (!fs.existsSync(ici) || fs.readFileSync(ici, 'utf8').replace(/\r\n/g, '\n') !== fs.readFileSync(path.join(dbr, f), 'utf8').replace(/\r\n/g, '\n')) differentes.push(f);
-  }
-  return differentes.length
-    ? { id: 'dbreader', titre: 'Macros de DB Reader', niveau: 'attention', constat: `Copies différentes dans DB Reader : ${differentes.join(', ')}.`,
-        correction: 'Recopier le fichier d’Infinite Scrapper dans dbreader/config/macros/ (DB Reader rejoue sa propre copie).' }
-    : { id: 'dbreader', titre: 'Macros de DB Reader', niveau: 'ok', constat: `${communes.length} macros identiques dans DB Reader.` };
-}
-
 export async function verifierInstallation(): Promise<Verification[]> {
   return [verifNode(), verifNpm(), verifDependances(), verifCompilation(), verifChromium(), verifDossier(), verifConfig(),
-    verifMacros(), verifSession(), await verifSite(), verifDbReader()];
+    verifMacros(), verifSession(), await verifSite()];
 }
 
 const ICONES: Record<Niveau, string> = { ok: 'check-circle', attention: 'exclamation-triangle', bloquant: 'times-circle', info: 'info-circle' };
@@ -248,7 +233,7 @@ export function pageEtat(verifs: Verification[]): string {
   return cadre('État de l’installation', `${barreDuHaut({ lien: 'etat' })}
 <main class="doc">
     <header class="page-head"><div>
-        <div class="page-kicker">PrestaST Infinite Scrapper</div>
+        <div class="page-kicker">Infinite Scrapper</div>
         <h1 class="page-title">État de l’installation</h1>
         <p class="lede">Ce qu’il faut pour qu’Infinite Scrapper fonctionne sur ce poste, vérifié à l’instant. Démarrage et prérequis : <a href="/doc/installation">Installation et lancement</a>.</p>
     </div></header>

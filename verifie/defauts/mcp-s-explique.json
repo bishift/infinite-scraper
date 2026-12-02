@@ -1,0 +1,5 @@
+{
+  "fichier": "src/mcp/agentServer.ts",
+  "remplacements": [["{ capabilities: { tools: {}, resources: {} }, instructions: INSTRUCTIONS },", "{ capabilities: { tools: {}, resources: {} } },"]],
+  "patch": "verifie/defauts/mcp-s-explique.patch"
+}

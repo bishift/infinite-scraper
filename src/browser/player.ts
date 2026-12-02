@@ -165,8 +165,8 @@ async function waitForTarget(page: Page, selector: string | undefined): Promise<
 
 /**
  * Click an element handle, falling back to a native JS click if Playwright's
- * visibility-gated click times out. Some enterprise UIs (e.g. ServiceNow list
- * views with collapsed group headers or virtualized rows) keep matching rows
+ * visibility-gated click times out. Some list UIs (with collapsed group headers
+ * or virtualized rows) keep matching rows
  * in the DOM with a zero/clipped bounding box until expanded, which Playwright
  * reports as "element is not visible" even though a direct DOM click works fine.
  */
@@ -181,7 +181,7 @@ async function clickResilient(element: import('playwright').ElementHandle): Prom
 }
 
 // Page locators don't pierce iframes, so fall back to the first frame containing the selector.
-// Needed for iframe-heavy targets (e.g. ServiceNow classic UI); harmless no-op on single-frame pages.
+// Needed for iframe-heavy targets (applications with nested frames); harmless no-op on single-frame pages.
 async function locateInFrames(page: Page, selector: string): Promise<Locator> {
   for (const frame of page.frames()) {
     const loc = frame.locator(selector).first();

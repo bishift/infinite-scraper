@@ -1,7 +1,7 @@
 # Faire évoluer la documentation
 
 La documentation d'Infinite Scrapper se lit sur le serveur, à l'adresse `/doc` (menu **Documentation** de la barre du haut). Elle
-suit l'organisation et la charte de celle de DB Reader : deux publics distingués par une couleur (**Utiliser Infinite Scrapper**
+suit l'organisation et la charte des autres outils de l'espace de travail : deux publics distingués par une couleur (**Utiliser Infinite Scrapper**
 en vert d'eau, **Intégrer, développer, auditer** en indigo), un plan, un fil d'Ariane, un sommaire repliable qui suit
 la lecture.
 
@@ -17,7 +17,7 @@ endroit. Pour changer une page, on change le document source ; la page suit au p
 | `src/doc/registre.ts` | Registre : publics, rubriques, pages (titre, résumé, icône, source et sections). Le menu, le plan et la navigation en sont tirés. |
 | `src/doc/markdown.ts` | Rendu du Markdown, sans dépendance ; ancres calculées comme sur GitLab. |
 | `src/doc/pages.ts` | Mise en page : barre du haut, menu, fil d'Ariane, sommaire, bas de page ; plan et vue d'ensemble. |
-| `src/server/public/doc/charte.css` | Charte reprise de DB Reader, commune au tableau de bord, à la page d'état et à la documentation. Ne pas la modifier ici : changer DB Reader, puis lancer `node scripts/charte.js`. |
+| `src/server/public/doc/charte.css` | Charte graphique reprise d'un projet voisin par `scripts/charte.js`, commune au tableau de bord, à la page d'état et à la documentation. Ne pas la modifier ici : la changer à sa source, puis relancer `node scripts/charte.js`. |
 | `src/server/etat.ts` | Page d'état de l'installation (`/etat`), qui partage le même cadre. |
 | `tests/doc.test.js` | Verrous de la documentation (`npm test`). |
 

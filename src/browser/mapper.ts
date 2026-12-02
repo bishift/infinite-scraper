@@ -6,10 +6,6 @@ import { readJson, writeJson } from '../config.js';
 
 const PAGES_DIR = path.resolve(process.cwd(), 'data', 'pages');
 
-/** Masque le nom de la personne dans un titre de page : « Adhérent : Madame NOM PRÉNOM - … » → « Adhérent : (masqué) - … ». */
-export function maskPersonInTitle(title: string): string {
-  return title.replace(/((?:Adhérent|Assuré|Souscripteur|Ayant droit)\s*:\s*).*?(?=\s+-\s|$)/g, '$1(masqué)'); // jusqu'au prochain « - » isolé (noms composés compris)
-}
 
 export function urlToSlug(url: string): string {
   try {
@@ -194,9 +190,7 @@ export async function mapPage(page: Page, url: string, options: OptionsCarte = {
     }
   }
 
-  // Le titre des écrans AI nomme la personne (« Adhérent : Madame NOM PRÉNOM ») : masqué avant enregistrement.
-  // Une carte décrit un écran, pas un contrat : la carte d'un écran est la même pour tous les contrats (dernière visite).
-  const title = maskPersonInTitle(await page.title().catch(() => ''));
+  const title = await page.title().catch(() => '');
 
   // Tous les cadres : un élément d'une iframe porte le nom (ou l'URL) de son cadre.
   const elements: MappedElement[] = [];

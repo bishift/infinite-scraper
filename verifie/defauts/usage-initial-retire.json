@@ -1,0 +1,5 @@
+{
+  "fichier": "README.md",
+  "remplacements": [["## Sommaire\n", "Les macros servent aussi à DB Reader.\n\n## Sommaire\n"]],
+  "patch": "verifie/defauts/usage-initial-retire.patch"
+}

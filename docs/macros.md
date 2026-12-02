@@ -12,7 +12,7 @@ et `src/browser/player.ts` (moteur de rejeu). Pour créer une macro, l'enregistr
 3. [Déroulement d'une exécution](#déroulement-dune-exécution)
 4. [Actions](#actions)
 5. [Tableaux](#tableaux)
-6. [Exemple : `get-caisse-info-all-rangs`](#exemple--get-caisse-info-all-rangs)
+6. [Exemple : `get-fiches-de-la-liste`](#exemple--get-fiches-de-la-liste)
 7. [Enregistrer, retoucher, tester](#enregistrer-retoucher-tester)
 
 ## Structure d'un fichier
@@ -128,8 +128,8 @@ Champs : **`tableSelector`**, **`match`** (vide : toutes les lignes), **`steps`*
 * plus de ligne éligible : page suivante si `pagination`, sinon fin de la boucle.
 
 Sans `dedupeColumn`, rien n'empêche de retraiter la même ligne. Si le corps quitte la liste, il se termine par
-`goBack`. Une erreur dans le corps arrête toute la macro. Exemple (projet `prestast-servicenow-incidents`) : pour
-chaque incident sans affectation, sur 20 pages au plus, écrire sa description et télécharger ses pièces jointes :
+`goBack`. Une erreur dans le corps arrête toute la macro. Exemple : pour
+chaque demande sans affectation, sur 20 pages au plus, écrire sa description et télécharger ses pièces jointes :
 
 ```json
 {
@@ -171,27 +171,20 @@ reprendre le texte exactement (casse et accents compris, espaces réduits). Les 
 cellule étant repérée par sa position : une cellule fusionnée (`colspan`) décale les colonnes. Le tableau est
 cherché dans la première frame qui contient `tableSelector`.
 
-## Exemple : `get-caisse-info-all-rangs`
+## Exemple : `get-fiches-de-la-liste`
 
-Informations sécurité sociale de **tous les rangs** d'un contrat individuel AI, en un appel : c'est la macro
-qu'appelle DB Reader. Paramètre : `n_contrat_individuel`. Résultat : `data.assures`, une entrée par rang, avec
-`Rang`, `nom_prenom`, `date_effet`, `date_radiation` (tableau des assurés), `numro`, `clero`, `regimero_display`,
-`caissero`, `centrero`, `catsoc_display` (données RO), `qualite_ro` (type de la période RO la plus récente) et
-`date_fin_effet_precedente` (fin d'effet de la période précédente, `""` s'il n'y en a qu'une).
+Une macro de lecture, sur un site de démonstration imaginaire : pour une référence donnée, ouvrir la liste des fiches,
+puis lire chaque fiche de la liste, toutes pages comprises. Paramètre : `reference`. Résultat : `data.fiches`, une
+entrée par ligne de la liste, avec les colonnes du tableau et deux champs lus dans le détail de chaque fiche.
 
-1. `navigate` vers l'écran « Consultation contrat individuel » (`Go.do?id=ACCO03STD`), `fill` du numéro de contrat,
-   `click` sur la recherche.
-2. `click` sur la 5e entrée du menu du contrat, qui ouvre l'écran des assurés (`#TableAssures`). Sélecteur
-   positionnel : fragile si AI change sa mise en page.
-3. `evaluateRows` : lit le tableau des assurés et, dans le code de la fonction AI `selectRang`, les données RO de
-   chaque rang (catégorie sociale traduite par la table AI `tab_javascript_u0045`). Tous les rangs sont lus sans
-   cliquer sur chaque assuré, mais la lecture dépend de la forme du code généré par AI.
-4. `clickByText` « Informations RO », `waitForSelector` sur `#ListeAssures`, puis `forEachTableRow` rang par rang
-   (`readyWhen`, sans `goBack` : liste et détail sont sur le même écran) : deux `extractTableCell` sur
-   `#ListeInfoRO`, fusionnés dans l'entrée du rang.
+1. `navigate` vers l'écran de recherche, `fill` de la référence, `click` sur la recherche.
+2. `waitForSelector` sur le tableau des résultats (`#liste`).
+3. `evaluateRows` : lit d'un coup toutes les lignes du tableau (une entrée par ligne, clé `Numéro`).
+4. `forEachTableRow` sur `#liste`, avec `dedupeColumn: "Numéro"` et `pagination` : ouvre chaque fiche
+   (`clickColumn`), lit deux champs du détail par `extract`, fusionnés dans l'entrée de la ligne, puis `goBack`.
 
-DB Reader embarque une copie de cette macro (`dbreader/config/macros/`) et un test qui compare ses étapes à celles
-d'Infinite Scrapper : toute modification ici doit y être recopiée.
+Un sélecteur positionnel (« la 5e entrée du menu ») est fragile : il casse dès que le site change sa mise en page ;
+un identifiant, un attribut `data-*` ou un texte visible tiennent mieux.
 
 ## Enregistrer, retoucher, tester
 
@@ -244,5 +237,4 @@ node dist/cli.js run ma-macro -p cle=valeur                       # mode invisib
 
 Les journaux `[play] Step i/n: <action>` situent l'étape en échec. Serveur lancé, la macro s'essaie aussi depuis
 Swagger UI (`/api/docs`), ou par l'outil MCP `agent_run_steps` sur un navigateur déjà positionné. Aucune macro n'a
-de test automatisé : on la valide en la rejouant sur des contrats de référence (B0000003 et X0000002 pour
-`get-caisse-info-all-rangs`).
+de test automatisé : on la valide en la rejouant sur quelques jeux de paramètres de référence.

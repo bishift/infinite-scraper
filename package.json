@@ -1,7 +1,7 @@
 {
   "name": "prestast-infinite-scraper",
   "version": "1.0.0",
-  "description": "Browser automation tool with macro recording, parameterized replay, and HTTP API",
+  "description": "Serveur MCP : un agent pilote une page web en plusieurs étapes dans un vrai navigateur, sous les yeux d'un humain ; macros, API HTTP et tableau de bord en fonctions secondaires",
   "main": "dist/cli.js",
   "bin": {
     "scraper": "dist/cli.js"

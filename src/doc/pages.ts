@@ -156,7 +156,7 @@ function branche(noeuds: Noeud[], profondeur: number): string {
     </li>`).join('')}</ul>`;
 }
 
-/** Comportement du sommaire (mêmes règles que DB Reader) : replis mémorisés par page, section lue suivie. */
+/** Comportement du sommaire (mêmes règles que les autres outils de l'espace de travail) : replis mémorisés par page, section lue suivie. */
 const SCRIPT_SOMMAIRE = `<script>
 (() => {
     const som = document.querySelector('.sommaire');
@@ -260,7 +260,7 @@ export function pagePlan(): string {
   return cadre('Documentation', `${barreDuHaut()}
 <main class="doc">
     <header class="page-head"><div>
-        <div class="page-kicker">PrestaST Infinite Scrapper</div>
+        <div class="page-kicker">Infinite Scrapper</div>
         <h1 class="page-title">Plan de la documentation</h1>
         <p class="lede">Pour débuter : <a href="/doc/vue-ensemble">Vue d’ensemble</a>, puis <a href="/etat">État de l’installation</a>.</p>
     </div></header>${blocs}
@@ -283,7 +283,7 @@ export function pageVueEnsemble(p: PageAvecRubrique): string {
     <div class="usages">
         <div class="doc-card usage"><b><i class="fa-solid fa-circle" aria-hidden="true"></i>Enregistrer</b><p>Faire la navigation une fois, à la main : Infinite Scrapper la retient. <a href="/doc/enregistrer">Enregistrer une macro</a></p></div>
         <div class="doc-card usage"><b><i class="fa-solid fa-play-circle" aria-hidden="true"></i>Rejouer</b><p>Depuis le <a href="/">tableau de bord</a>, la ligne de commande, ou par l’API pour un autre outil.</p></div>
-        <div class="doc-card usage"><b><i class="fa-solid fa-link" aria-hidden="true"></i>Alimenter DB Reader</b><p>DB Reader rejoue lui-même ses copies des macros : Infinite Scrapper n’a pas besoin de tourner pour cela. <a href="/doc/db-reader">DB Reader et autres projets</a></p></div>
+        <div class="doc-card usage"><b><i class="fa-solid fa-link" aria-hidden="true"></i>Moteur d’un autre projet</b><p>Un autre projet peut garder ses macros et lancer le moteur depuis son dossier. <a href="/doc/autres-projets">Autres projets</a></p></div>
     </div>
 
     <h2>Par où commencer</h2>

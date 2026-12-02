@@ -1,0 +1,13 @@
+diff --git a/README.md b/README.md
+index 8436a29..be3f1ce 100644
+--- a/README.md
++++ b/README.md
+@@ -16,6 +16,8 @@ serveur MCP lui-même ; un tableau de bord et une documentation en ligne.
+ > obligerait à mettre à jour la configuration de chaque client MCP existant (application Claude, VS Code) : c'est
+ > laissé à une décision explicite. Les lignes de configuration ci-dessous utilisent donc le nom actuel.
+ 
++Les macros servent aussi à DB Reader.
++
+ ## Sommaire
+ 
+ 1. [Le serveur MCP](#le-serveur-mcp)

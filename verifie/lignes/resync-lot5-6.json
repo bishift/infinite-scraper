@@ -1,0 +1,14 @@
+{
+  "navigateurs-hors-appdata": "Lots 5 et 6 : launcher.ts perd l'annulation des defis HTTP (aucun nouveau chargement de Playwright ni lancement), etat.ts perd verifDbReader, agentServer.ts gagne instructions, ressources et annotations ; l'import de navigateurs reste le premier de chaque point d'entree.",
+  "npm-un-seul-lanceur": "Lot 6 : etat.ts perd verifDbReader et la phrase sur le SSO ; verifNpm inchange, aucun appel par le shell ajoute.",
+  "reseaux-sains": "Lot 5 : reseaux/obstacle.json ajoute, verifie sans defaut ; README complete.",
+  "session-une-ouverture": "Lot 6 : agentServer.ts gagne instructions, ressources et annotations ; l'ouverture et HORS_FILE sont inchanges.",
+  "file-ordre-arrivee": "Lot 6 : agentServer.ts gagne instructions, ressources et annotations ; le gestionnaire CallTool et la file sont inchanges.",
+  "cible-visible-ou-dite": "Lot 5 : cible.ts appelle refuseSiCaptcha apres avoir retenu l'element visible ; outils-pilotage.ts ajoute la detection d'obstacle, agent_wait_for_obstacle et agent_save_resource ; le choix du premier visible est inchange.",
+  "cible-absente-vite": "Lot 5 : memes ajouts ; le diagnostic et agent_press sont inchanges.",
+  "action-annonce-onglet": "Lot 5 : le resultat des actions gagne le champ obstacle ; agit() est inchange.",
+  "barre-toujours-la": "Lot 5 : barre-script.js gagne le mode obstacle (couleur, bouton Termine), barre.ts le type, pilote.ts l'enregistreur de reponses et la detection ; l'injection par addInitScript est inchangee.",
+  "barre-hors-capture": "Lot 5 : outils-pilotage.ts ajoute des outils ; les deux captures gardent STYLE_CAPTURE.",
+  "barre-montre-l-action": "Lot 5 : pilote.ts montre l'obstacle a la fin d'une action reussie ; le passage en mode action au debut est inchange.",
+  "barre-invisible-a-l-agent": "Lots 5 et 6 : barre-script.js gagne le mode obstacle ; mapper.ts perd le masquage des noms ; l'hote reste dans une ombre fermee hors de body."
+}

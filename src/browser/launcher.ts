@@ -35,44 +35,6 @@ function getSessionPath(sessionName: string): string {
 }
 
 /**
- * The internal Keycloak (authentification-interne.caas) answers with
- * `401 WWW-Authenticate: Negotiate` (Kerberos SSO). When Windows has no valid Kerberos
- * ticket (e.g. right after a password change), headed Chromium raises an HTTP auth
- * prompt, and Playwright, with no httpCredentials, aborts it: page.goto then fails with
- * net::ERR_INVALID_AUTH_CREDENTIALS. Cancelling the challenge through CDP makes
- * Chromium render the 401 body instead, which is Keycloak's username/password form.
- * When Kerberos works, Chromium never asks, so this handler stays idle.
- */
-async function cancelHttpAuthPrompts(context: BrowserContext, page: Page): Promise<void> {
-  try {
-    const cdp = await context.newCDPSession(page);
-    cdp.on('Fetch.requestPaused', (e) => {
-      cdp.send('Fetch.continueRequest', { requestId: e.requestId }).catch(() => {});
-    });
-    cdp.on('Fetch.authRequired', (e) => {
-      console.log(
-        `[browser] ${e.authChallenge.scheme} auth requested by ${e.authChallenge.origin}: ` +
-          'showing the login form instead (no Kerberos ticket?)',
-      );
-      cdp
-        .send('Fetch.continueWithAuth', {
-          requestId: e.requestId,
-          authChallengeResponse: { response: 'CancelAuth' },
-        })
-        .catch(() => {});
-    });
-    // Auth challenges only reach us for intercepted requests; documents are enough
-    // since the challenge comes on the SSO navigation.
-    await cdp.send('Fetch.enable', {
-      handleAuthRequests: true,
-      patterns: [{ urlPattern: '*', resourceType: 'Document' }],
-    });
-  } catch {
-    // non-fatal: without it we fall back to Playwright's default behaviour
-  }
-}
-
-/**
  * Le seul endroit où un navigateur est lancé (tests/navigateurs.test.js le vérifie). Le canal vient de AIS_CANAL ou de
  * config.json (navigateurs.canal, défaut « chromium ») : avec « chromium », Playwright lance le Chromium complet même
  * sans fenêtre, si bien qu'un seul téléchargement suffit ; « msedge » prend le Microsoft Edge du poste.
@@ -130,20 +92,9 @@ export async function launchBrowser(opts: LaunchOptions): Promise<BrowserSession
 
   const context = await browser.newContext(contextOptions);
 
-  // Covers popups / new tabs too; the first page is awaited explicitly below so the
-  // handler is in place before the first goto.
-  const authHandled = new WeakMap<Page, Promise<void>>();
-  const handleAuth = (p: Page): Promise<void> => {
-    let pending = authHandled.get(p);
-    if (!pending) {
-      pending = cancelHttpAuthPrompts(context, p);
-      authHandled.set(p, pending);
-    }
-    return pending;
-  };
-  context.on('page', (p) => void handleAuth(p));
+  // L'annulation des défis d'authentification HTTP (Negotiate) propre à l'usage initial a été retirée le 2 décembre
+  // 2026 : elle mettait en pause chaque document de chaque onglet (lot 6, E17).
   const page = await context.newPage();
-  await handleAuth(page);
 
   // Les cartes de pages (data/pages) ne sont plus produites à chaque navigation, seulement à la demande
   // (commande map, outil MCP agent_map)

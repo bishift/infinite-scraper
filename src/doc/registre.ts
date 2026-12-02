@@ -1,7 +1,7 @@
 /**
  * Registre unique de la documentation en ligne d'Infinite Scrapper (/doc) : publics, rubriques, pages.
  *
- * Même organisation que la documentation de DB Reader : deux publics distingués par une couleur, des rubriques,
+ * Même organisation que les documentations des autres outils de l'espace de travail : deux publics distingués par une couleur, des rubriques,
  * et des pages qui sont soit écrites en HTML (sorte « gabarit »), soit des documents Markdown du dépôt rendus en
  * ligne, en entier ou par sections (sorte « source »). Une information n'est écrite qu'à un endroit : les pages
  * « source » reprennent le README et docs/*.md, sans copie.
@@ -29,7 +29,7 @@ export interface Rubrique {
 
 export const PUBLICS: Record<Public, { titre: string; detail: string; icone: string }> = {
   utilisation: { titre: 'Utiliser Infinite Scrapper', detail: 'installer, enregistrer et rejouer des macros', icone: 'user' },
-  technique: { titre: 'Intégrer, développer, auditer', detail: 'DB Reader, README, format des macros', icone: 'code' },
+  technique: { titre: 'Intégrer, développer, auditer', detail: 'serveur MCP, README, format des macros, réseaux', icone: 'code' },
 };
 
 export const RUBRIQUES: Rubrique[] = [
@@ -61,8 +61,10 @@ export const RUBRIQUES: Rubrique[] = [
   {
     id: 'integrer', public: 'technique', titre: 'Intégrer', icone: 'plug',
     pages: [
-      { slug: 'db-reader', sorte: 'source', source: 'README.md', sections: ['Lien avec DB Reader', 'Utiliser Infinite Scrapper comme moteur d\'un autre projet'],
-        titre: 'DB Reader et autres projets', icone: 'link', resume: 'Les macros utilisées par DB Reader, et Infinite Scrapper comme moteur d’un autre projet.' },
+      { slug: 'serveur-mcp', sorte: 'source', source: 'README.md', sections: ['Le serveur MCP'],
+        titre: 'Le serveur MCP', icone: 'robot', resume: 'Un agent pilote une page en plusieurs étapes pendant qu’un humain regarde : installation, barre de contrôle, outils, obstacles.' },
+      { slug: 'autres-projets', sorte: 'source', source: 'README.md', sections: ['Utiliser Infinite Scrapper comme moteur d\'un autre projet'],
+        titre: 'Moteur d’un autre projet', icone: 'link', resume: 'Garder ses macros dans un autre projet et lancer le moteur depuis son dossier.' },
     ],
   },
   {
@@ -74,6 +76,8 @@ export const RUBRIQUES: Rubrique[] = [
         titre: 'Format des macros', icone: 'code', resume: 'Chaque action et ses options, pour retoucher une macro enregistrée.' },
       { slug: 'contribuer', sorte: 'source', source: 'docs/documentation.md',
         titre: 'Faire évoluer la documentation', icone: 'pen-nib', resume: 'Organisation de cette documentation, ajout d’une page, verrous.' },
+      { slug: 'instructions-mcp', sorte: 'source', source: 'src/mcp/instructions.md',
+        titre: 'Instructions du serveur MCP', icone: 'comment-dots', resume: 'Le texte que le serveur MCP donne aux agents au démarrage : parcours type, sélecteurs, humain, obstacles.' },
       { slug: 'reseaux', sorte: 'source', source: 'reseaux/README.md',
         titre: 'Réseaux de Petri du serveur MCP', icone: 'project-diagram', resume: 'Les états de la session, de la file des appels, de la barre et des obstacles, et ce que chaque réseau a fait trouver.' },
       { slug: 'archives', sorte: 'source', source: 'archive/README.md',

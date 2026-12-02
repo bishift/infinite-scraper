@@ -83,7 +83,40 @@ const OUTILS_MACROS: Tool[] = [
   { name: 'agent_get_config', description: 'Configuration en vigueur (config.json à la racine du dépôt).', inputSchema: { type: 'object', properties: {} } },
 ];
 
-export const TOOLS: Tool[] = [...OUTILS_PILOTAGE, ...OUTILS_MACROS];
+// Les annotations MCP de chaque outil, pour qu'un client distingue une lecture d'une action et demande confirmation à
+// bon escient. readOnlyHint : ne change ni la page ni le disque (hors cartes et journaux) ; destructiveHint : peut
+// défaire ou écraser quelque chose ; openWorldHint : parle au web.
+const LECTURES = new Set([
+  'agent_page_info', 'agent_snapshot', 'agent_read_text', 'agent_map', 'agent_extract', 'agent_extract_table', 'agent_list_tabs',
+  'agent_wait_for', 'agent_wait_for_url', 'agent_list_sessions', 'agent_list_macros', 'agent_get_macro', 'agent_list_page_maps',
+  'agent_get_page_map', 'agent_cache_info', 'agent_get_config',
+]);
+const DESTRUCTIFS = new Set(['agent_close', 'agent_close_tab', 'agent_save_macro', 'agent_archive_macro', 'agent_clear_cache', 'agent_evaluate', 'agent_run_steps', 'agent_save_session']);
+const IDEMPOTENTS = new Set([...LECTURES, 'agent_bar', 'agent_dialog_policy', 'agent_create_folder', 'agent_switch_tab', 'agent_save_session', 'agent_navigate', 'agent_reload']);
+const HORS_WEB = new Set(['agent_list_sessions', 'agent_create_folder', 'agent_save_session', 'agent_close', 'agent_bar', 'agent_dialog_policy',
+  'agent_list_macros', 'agent_get_macro', 'agent_save_macro', 'agent_archive_macro', 'agent_list_page_maps', 'agent_get_page_map', 'agent_cache_info', 'agent_clear_cache', 'agent_get_config']);
+
+function annote(o: Tool): Tool {
+  return {
+    ...o,
+    annotations: {
+      readOnlyHint: LECTURES.has(o.name),
+      destructiveHint: DESTRUCTIFS.has(o.name),
+      idempotentHint: IDEMPOTENTS.has(o.name),
+      openWorldHint: !HORS_WEB.has(o.name),
+    },
+  };
+}
+
+export const TOOLS: Tool[] = [...OUTILS_PILOTAGE, ...OUTILS_MACROS].map(annote);
+
+/** Les instructions données aux clients MCP au démarrage, relues dans src/mcp/instructions.md (copié dans dist/). */
+export const INSTRUCTIONS = fs.readFileSync(path.join(__dirname, 'instructions.md'), 'utf8');
+const RACINE_DEPOT = path.resolve(__dirname, '..', '..');
+const RESSOURCES = [
+  { uri: 'infinite-scraper://guide', name: 'guide', title: 'Guide du serveur MCP', description: 'Les instructions du serveur : parcours type, sélecteurs, humain, obstacles.', mimeType: 'text/markdown', lis: () => INSTRUCTIONS },
+  { uri: 'infinite-scraper://docs/macros', name: 'docs-macros', title: 'Référence des macros', description: 'Format des macros et de chaque étape (docs/macros.md), pour agent_save_macro et agent_run_steps.', mimeType: 'text/markdown', lis: () => fs.readFileSync(path.join(RACINE_DEPOT, 'docs', 'macros.md'), 'utf8') },
+];
 
 async function dispatch(pilote: Pilote, toolName: string, args: Record<string, any>, signal?: AbortSignal): Promise<ToolResult> {
   if (NOMS_PILOTAGE.has(toolName)) return executePilotage(pilote, toolName, args, signal);
@@ -172,12 +205,26 @@ export function creeServeur() {
   // eslint-disable-next-line @typescript-eslint/no-var-requires
   const { Server } = require('@modelcontextprotocol/sdk/server/index.js');
   // eslint-disable-next-line @typescript-eslint/no-var-requires
-  const { CallToolRequestSchema, ListToolsRequestSchema } = require('@modelcontextprotocol/sdk/types.js');
+  const { CallToolRequestSchema, ListToolsRequestSchema, ListResourcesRequestSchema, ReadResourceRequestSchema } = require('@modelcontextprotocol/sdk/types.js');
 
   const pilote = new Pilote();
-  const server = new Server({ name: 'prestast-infinite-scraper-agent', version: '1.1.0' }, { capabilities: { tools: {} } });
+  // Le nom du serveur reste celui que les clients existants connaissent (point ouvert, voir le README) ; la version suit
+  // package.json.
+  const version = JSON.parse(fs.readFileSync(path.join(RACINE_DEPOT, 'package.json'), 'utf8')).version as string;
+  const server = new Server(
+    { name: 'prestast-infinite-scraper-agent', title: 'Infinite Scrapper', version },
+    { capabilities: { tools: {}, resources: {} }, instructions: INSTRUCTIONS },
+  );
 
   server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: TOOLS }));
+  server.setRequestHandler(ListResourcesRequestSchema, async () => ({
+    resources: RESSOURCES.map(({ uri, name, title, description, mimeType }) => ({ uri, name, title, description, mimeType })),
+  }));
+  server.setRequestHandler(ReadResourceRequestSchema, async (request: any) => {
+    const r = RESSOURCES.find((x) => x.uri === request.params.uri);
+    if (!r) throw new Error(`Ressource inconnue : ${request.params.uri}`);
+    return { contents: [{ uri: r.uri, mimeType: r.mimeType, text: r.lis() }] };
+  });
 
   server.setRequestHandler(CallToolRequestSchema, async (request: any, extra: ExtraAppel) => {
     const { name, arguments: args } = request.params;
