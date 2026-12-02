@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import './navigateurs.js'; // en premier : pose l'emplacement des navigateurs avant le chargement de Playwright
 import { Command } from 'commander';
 import fs from 'fs';
 import path from 'path';

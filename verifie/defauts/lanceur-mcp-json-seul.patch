@@ -1,0 +1,12 @@
+diff --git a/scripts/mcp-agent-start.js b/scripts/mcp-agent-start.js
+index 220d181..36bd909 100644
+--- a/scripts/mcp-agent-start.js
++++ b/scripts/mcp-agent-start.js
+@@ -10,6 +10,7 @@
+ const path = require('path');
+ const racine = path.resolve(__dirname, '..');
+ process.chdir(racine);
++console.log('[mcp-agent-start] compilation et navigateurs');
+ 
+ const navigateurs = require('./navigateurs.js');
+ navigateurs.poseEmplacement(racine);

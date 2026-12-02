@@ -1,0 +1,8 @@
+{
+  "id": "lanceur-mcp-json-seul",
+  "genre": "postcondition",
+  "propriete": "Lancé depuis un autre dossier que le dépôt et sans PLAYWRIGHT_BROWSERS_PATH, le serveur MCP (scripts/mcp-agent-start.js) répond à initialize et à tools/list, et sa sortie standard ne porte que du JSON-RPC.",
+  "couvre": "scripts/mcp-agent-start.js,scripts/navigateurs.js,scripts/compile.js,tests/lanceur-mcp.test.js",
+  "commande": "node tests/lance.js tests/lanceur-mcp.test.js",
+  "niveau": "echantillon"
+}

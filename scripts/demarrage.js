@@ -81,12 +81,14 @@ if (!fs.existsSync(path.join('dist', 'cli.js')) || plusRecent('src', '.ts') > pl
 
 // 4. Chromium de Playwright : npm install ne le télécharge pas. S'il manque, il est téléchargé ici ; en cas d'échec
 // (réseau, proxy), le serveur démarre quand même et la page d'état explique le point bloquant et sa correction.
-var chromium = null;
-try { chromium = require('playwright').chromium.executablePath(); } catch (e) { chromium = null; }
-if (chromium && !fs.existsSync(chromium)) {
-  console.log('  Téléchargement du Chromium de Playwright (environ 150 Mo) : npx playwright install chromium');
-  var telechargement = spawnSync(process.execPath, [path.join('node_modules', 'playwright', 'cli.js'), 'install', 'chromium'], { stdio: 'inherit' });
-  if (telechargement.status !== 0) console.log('  Le téléchargement de Chromium a échoué : la page d\'état dit comment le relancer.');
+// Les navigateurs vivent dans <dépôt>/.navigateurs (sauf PLAYWRIGHT_BROWSERS_PATH déjà posée) : voir scripts/navigateurs.js.
+// L'emplacement est posé avant tout chargement de Playwright, et hérité par le serveur lancé plus bas.
+var navigateurs = require('./navigateurs.js');
+var emplacement = navigateurs.poseEmplacement(RACINE);
+console.log('  Navigateurs : ' + emplacement.dossier + (emplacement.origine === 'variable' ? ' (variable PLAYWRIGHT_BROWSERS_PATH)' : ''));
+if (navigateurs.canalNavigateur(RACINE) === 'chromium') {
+  var installation = navigateurs.installeSiManque(RACINE, function (m) { console.log('  ' + m); });
+  if (installation.telecharge && !installation.present) console.log('  Le téléchargement de Chromium a échoué : la page d\'état dit comment le relancer.');
 }
 
 // 5. Serveur déjà lancé : ouvrir la page d'état ; sinon le lancer, attendre qu'il réponde, puis l'ouvrir

@@ -2,6 +2,7 @@
  * État de l'installation d'Infinite Scrapper : chaque vérification dit ce qui est en place, ce qui manque, et comment corriger.
  * Servi en JSON (/api/etat) et en page (/etat, voir pageEtat). start.bat ouvre cette page après le démarrage.
  */
+import { emplacement, canalNavigateur } from '../navigateurs.js'; // en premier : avant Playwright
 import fs from 'fs';
 import path from 'path';
 import { loadConfig } from '../config.js';
@@ -116,10 +117,15 @@ function verifChromium(): Verification {
     // Chargé à la demande : la page d'état doit s'afficher même si Playwright manque
     // eslint-disable-next-line @typescript-eslint/no-var-requires
     const { chromium } = require('playwright') as typeof import('playwright');
+    const canal = canalNavigateur();
+    const ou = `Dossier des navigateurs : ${emplacement.dossier} (${emplacement.origine === 'variable' ? 'variable PLAYWRIGHT_BROWSERS_PATH' : 'dossier du projet'}) ; canal : ${canal}.`;
+    if (canal !== 'chromium') return { id: 'chromium', titre: 'Navigateur', niveau: 'ok', constat: `${ou} Le canal ${canal} utilise le navigateur installé sur le poste, sans téléchargement.` };
     const exe = chromium.executablePath();
-    if (fs.existsSync(exe)) return { id: 'chromium', titre: 'Chromium de Playwright', niveau: 'ok', constat: exe };
-    return { id: 'chromium', titre: 'Chromium de Playwright', niveau: 'bloquant', constat: `Navigateur absent (${exe}) : aucune macro ne peut s’exécuter.`,
-      correction: 'Relancer start.bat (il le télécharge s’il manque), ou lancer npx playwright install chromium à la racine du dépôt (téléchargement d’environ 150 Mo, accès à Internet nécessaire).' };
+    // Avec le canal « chromium », le mode sans fenêtre (macros, agent_run_macro) lance le même Chromium complet :
+    // la présence de cet exécutable couvre les deux modes.
+    if (fs.existsSync(exe)) return { id: 'chromium', titre: 'Chromium de Playwright', niveau: 'ok', constat: `${exe}. ${ou} Il sert avec et sans fenêtre.` };
+    return { id: 'chromium', titre: 'Chromium de Playwright', niveau: 'bloquant', constat: `Navigateur absent (${exe}) : aucune macro ne peut s’exécuter. ${ou}`,
+      correction: 'Relancer start.bat (il le télécharge s’il manque), ou lancer node node_modules/playwright/cli.js install chromium --no-shell à la racine du dépôt (téléchargement d’environ 150 Mo, accès à Internet nécessaire). Recours sans téléchargement : AIS_CANAL=msedge.' };
   } catch (e) {
     return { id: 'chromium', titre: 'Chromium de Playwright', niveau: 'bloquant', constat: `Playwright illisible : ${(e as Error).message}`, correction: 'Réinstaller les dépendances (npm install).' };
   }

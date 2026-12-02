@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import { BrowserContext, Page } from 'playwright';
+import type { BrowserContext, Page } from 'playwright';
 import { RawRecordedEvent } from '../types/index.js';
 
 export interface RecorderOptions {

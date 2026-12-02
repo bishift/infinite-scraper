@@ -1,0 +1,8 @@
+{
+  "id": "navigateurs-hors-appdata",
+  "genre": "invariant",
+  "propriete": "Tout point d'entrée qui charge Playwright pose l'emplacement des navigateurs avant de le charger, si bien que, sans PLAYWRIGHT_BROWSERS_PATH, Playwright cherche ses navigateurs dans <dépôt>/.navigateurs ; aucun fichier ne lance un navigateur hors de src/browser/launcher.ts.",
+  "couvre": "scripts/navigateurs.js,src/navigateurs.ts,src/cli.ts,src/server/app.ts,src/server/etat.ts,src/mcp/agentServer.ts,src/browser/launcher.ts,tests/navigateurs.test.js",
+  "commande": "node tests/lance.js tests/navigateurs.test.js",
+  "niveau": "exhaustif"
+}

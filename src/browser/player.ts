@@ -1,4 +1,4 @@
-import { Page, Locator } from 'playwright';
+import type { Page, Locator } from 'playwright';
 import * as fs from 'fs';
 import * as path from 'path';
 import {

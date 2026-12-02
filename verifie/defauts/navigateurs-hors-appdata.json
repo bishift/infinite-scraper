@@ -1,0 +1,5 @@
+{
+  "fichier": "src/mcp/agentServer.ts",
+  "remplacements": [["import '../navigateurs.js'; // en premier : pose l'emplacement des navigateurs avant le chargement de Playwright\n", ""]],
+  "patch": "verifie/defauts/navigateurs-hors-appdata.patch"
+}

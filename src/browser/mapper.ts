@@ -1,4 +1,4 @@
-import { Page } from 'playwright';
+import type { Page } from 'playwright';
 import path from 'path';
 import fs from 'fs';
 import { MappedElement, PageMap } from '../types/index.js';

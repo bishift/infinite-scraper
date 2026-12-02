@@ -1,4 +1,6 @@
 node_modules/
+# Navigateurs de Playwright rangés dans le dépôt, hors de AppData\Local (scripts/navigateurs.js)
+.navigateurs/
 dist/
 sessions/
 output/

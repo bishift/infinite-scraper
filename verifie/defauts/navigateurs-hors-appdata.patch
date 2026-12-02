@@ -1,0 +1,12 @@
+diff --git a/src/mcp/agentServer.ts b/src/mcp/agentServer.ts
+index 0c4aec3..d168260 100644
+--- a/src/mcp/agentServer.ts
++++ b/src/mcp/agentServer.ts
+@@ -3,7 +3,6 @@
+ // - Écrire, relire, exécuter et archiver des macros (même moteur que la ligne de commande et l'API HTTP).
+ // - Consulter la connaissance des écrans (cartes de pages), les sessions, le cache et la configuration.
+ // Réutilise launcher / mapper / player / store / runner / cache sans les modifier.
+-import '../navigateurs.js'; // en premier : pose l'emplacement des navigateurs avant le chargement de Playwright
+ import * as fs from 'fs';
+ import * as path from 'path';
+ import type { Tool } from '@modelcontextprotocol/sdk/types.js';

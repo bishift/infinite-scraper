@@ -1,4 +1,14 @@
-import { chromium, Browser, BrowserContext, Page } from 'playwright';
+import { emplacement, canalNavigateur } from '../navigateurs.js';
+import type { Browser, BrowserContext, Page, BrowserType } from 'playwright';
+
+/**
+ * Playwright est chargé à la première ouverture d'un navigateur, pas au chargement du module : son chargement coûte
+ * plusieurs secondes, et le serveur MCP doit répondre à initialize sans les attendre.
+ */
+function chromiumDePlaywright(): BrowserType {
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  return (require('playwright') as typeof import('playwright')).chromium;
+}
 import path from 'path';
 import fs from 'fs';
 import { AppConfig } from '../types/index.js';
@@ -62,6 +72,39 @@ async function cancelHttpAuthPrompts(context: BrowserContext, page: Page): Promi
   }
 }
 
+/**
+ * Le seul endroit où un navigateur est lancé (tests/navigateurs.test.js le vérifie). Le canal vient de AIS_CANAL ou de
+ * config.json (navigateurs.canal, défaut « chromium ») : avec « chromium », Playwright lance le Chromium complet même
+ * sans fenêtre, si bien qu'un seul téléchargement suffit ; « msedge » prend le Microsoft Edge du poste.
+ * Un échec de lancement est remplacé par un message qui dit la cause probable et la correction.
+ */
+export async function lanceNavigateur(headless: boolean): Promise<Browser> {
+  const canal = canalNavigateur();
+  try {
+    return await chromiumDePlaywright().launch({ headless, channel: canal, args: ['--start-maximized'] });
+  } catch (err) {
+    throw new Error(expliqueEchecLancement(canal, (err as Error).message));
+  }
+}
+
+export function expliqueEchecLancement(canal: string, brut: string): string {
+  const net = brut.replace(/\u001b\[[0-9;]*m/g, '');
+  let executable = '';
+  try { executable = canal === 'chromium' ? chromiumDePlaywright().executablePath() : ''; } catch { executable = ''; }
+  const lignes = [`Le navigateur (canal « ${canal} ») ne démarre pas.`];
+  if (executable) lignes.push(`Exécutable : ${executable}.`);
+  lignes.push(`Dossier des navigateurs : ${emplacement.dossier} (${emplacement.origine === 'variable' ? 'posé par la variable PLAYWRIGHT_BROWSERS_PATH' : 'dossier du projet'}).`);
+  if (/Executable doesn't exist|executable doesn't exist/i.test(net)) {
+    lignes.push('Cause : le navigateur n\'est pas téléchargé dans ce dossier. Correction : relancer le serveur MCP ou start.bat (ils le téléchargent), ou lancer « node node_modules/playwright/cli.js install chromium --no-shell » à la racine du dépôt.');
+  } else if (/side-by-side|c[oô]te-[aà]-c[oô]te|0xc0150002|14001/i.test(net) || /AppData[\\/]+Local[\\/]+Packages/i.test(executable + net)) {
+    lignes.push('Cause probable : le programme qui lance le serveur est un paquet MSIX (comme l\'application Claude), qui redirige AppData\\Local ; le Chromium rangé là ne démarre pas. Correction : laisser le projet ranger les navigateurs dans <dépôt>\\.navigateurs (retirer PLAYWRIGHT_BROWSERS_PATH s\'il pointe sous AppData\\Local), ou passer AIS_CANAL=msedge pour utiliser Microsoft Edge.');
+  } else {
+    lignes.push('Recours : AIS_CANAL=msedge utilise Microsoft Edge, présent sur Windows sans téléchargement.');
+  }
+  lignes.push(`Message de Playwright : ${net.split(/\r?\n/)[0]}`);
+  return lignes.join(' ');
+}
+
 export async function launchBrowser(opts: LaunchOptions): Promise<BrowserSession> {
   const { config, record = false, recorderOptions, onNavigate } = opts;
 
@@ -71,10 +114,7 @@ export async function launchBrowser(opts: LaunchOptions): Promise<BrowserSession
 
   const sessionPath = getSessionPath(config.sessionName);
 
-  const browser = await chromium.launch({
-    headless: config.headless,
-    args: ['--start-maximized'],
-  });
+  const browser = await lanceNavigateur(config.headless);
 
   const contextOptions: Parameters<Browser['newContext']>[0] = {
     // headless Chromium has no real screen, so viewport:null would default to 800x600 —

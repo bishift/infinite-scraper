@@ -3,6 +3,7 @@
 // - Écrire, relire, exécuter et archiver des macros (même moteur que la ligne de commande et l'API HTTP).
 // - Consulter la connaissance des écrans (cartes de pages), les sessions, le cache et la configuration.
 // Réutilise launcher / mapper / player / store / runner / cache sans les modifier.
+import '../navigateurs.js'; // en premier : pose l'emplacement des navigateurs avant le chargement de Playwright
 import * as fs from 'fs';
 import * as path from 'path';
 import type { Tool } from '@modelcontextprotocol/sdk/types.js';
@@ -666,7 +667,7 @@ async function dispatch(toolName: string, args: Record<string, any>): Promise<To
 
     case 'agent_screenshot': {
       const p = currentPage();
-      const filePath = args.path || path.join('output', `agent-${Date.now()}.png`);
+      const filePath = path.resolve(args.path || path.join('output', `agent-${Date.now()}.png`));
       fs.mkdirSync(path.dirname(filePath), { recursive: true });
       const buffer = args.selector
         ? await (await locate(p, args.selector)).screenshot({ path: filePath })
@@ -695,18 +696,19 @@ async function dispatch(toolName: string, args: Record<string, any>): Promise<To
 
     case 'agent_download': {
       const p = currentPage();
-      fs.mkdirSync(path.dirname(args.destination), { recursive: true });
+      const destination = path.resolve(args.destination);
+      fs.mkdirSync(path.dirname(destination), { recursive: true });
       const [download] = await Promise.all([
         p.waitForEvent('download', { timeout: args.timeoutMs ?? 15000 }),
         (await locate(p, args.selector)).click(),
       ]);
-      await download.saveAs(args.destination);
-      return textResult({ ok: true, path: args.destination });
+      await download.saveAs(destination);
+      return textResult({ ok: true, path: destination });
     }
 
     case 'agent_create_folder': {
-      fs.mkdirSync(args.path, { recursive: true });
-      return textResult({ ok: true, path: args.path });
+      fs.mkdirSync(path.resolve(args.path), { recursive: true });
+      return textResult({ ok: true, path: path.resolve(args.path) });
     }
 
     case 'agent_run_steps': {
@@ -723,7 +725,7 @@ async function dispatch(toolName: string, args: Record<string, any>): Promise<To
       const s = requireSession();
       const name = args.name || loadConfig().sessionName || 'agent';
       await saveSession(s.context, name);
-      return textResult({ ok: true, session: name });
+      return textResult({ ok: true, session: name, path: path.resolve('sessions', `${name}.json`) });
     }
 
     case 'agent_list_sessions': {
@@ -803,7 +805,7 @@ async function dispatch(toolName: string, args: Record<string, any>): Promise<To
       const line = `| \`macros/${path.basename(target)}\` | ${String(args.reason).replace(/\|/g, '/')} (archivée par l'agent le ${new Date().toISOString().slice(0, 10)}) |\n`;
       fs.appendFileSync(readme, (fs.existsSync(readme) ? '' : '# Archive\n\n| Fichier | Contenu |\n|---|---|\n') + line, 'utf8');
       syncMacrosMarkdown();
-      return textResult({ ok: true, archivedTo: path.relative(process.cwd(), target) });
+      return textResult({ ok: true, archivedTo: target });
     }
 
     // ── Connaissance des écrans, cache, configuration ───────────────────────────
@@ -846,10 +848,12 @@ async function dispatch(toolName: string, args: Record<string, any>): Promise<To
   }
 }
 
-async function main(): Promise<void> {
-  const { Server } = await import('@modelcontextprotocol/sdk/server/index.js');
-  const { StdioServerTransport } = await import('@modelcontextprotocol/sdk/server/stdio.js');
-  const { CallToolRequestSchema, ListToolsRequestSchema } = await import('@modelcontextprotocol/sdk/types.js');
+/** Le serveur MCP, sans transport (les tests le branchent sur un transport en mémoire). */
+export function creeServeur() {
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  const { Server } = require('@modelcontextprotocol/sdk/server/index.js');
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  const { CallToolRequestSchema, ListToolsRequestSchema } = require('@modelcontextprotocol/sdk/types.js');
 
   const server = new Server(
     { name: 'prestast-infinite-scraper-agent', version: '1.1.0' },
@@ -866,17 +870,23 @@ async function main(): Promise<void> {
       return { ...textResult({ error: (err as Error).message }), isError: true };
     }
   });
-
-  const transport = new StdioServerTransport();
-  await server.connect(transport);
+  return server;
 }
 
-main().catch((err) => {
-  console.error('[agentServer] Fatal error:', err);
-  process.exit(1);
-});
+/** Branche le serveur sur l'entrée et la sortie standard (lancement par un client MCP). */
+export async function demarre(): Promise<void> {
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  const { StdioServerTransport } = require('@modelcontextprotocol/sdk/server/stdio.js');
+  await creeServeur().connect(new StdioServerTransport());
+  process.on('SIGINT', async () => {
+    if (session) await session.close().catch(() => { });
+    process.exit(0);
+  });
+}
 
-process.on('SIGINT', async () => {
-  if (session) await session.close().catch(() => { });
-  process.exit(0);
-});
+if (require.main === module) {
+  demarre().catch((err) => {
+    console.error('[agentServer] Fatal error:', err);
+    process.exit(1);
+  });
+}

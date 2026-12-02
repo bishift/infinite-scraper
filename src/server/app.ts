@@ -1,3 +1,4 @@
+import '../navigateurs.js'; // en premier : point d'entrée possible (node dist/server/app.js), avant Playwright
 import express from 'express';
 import cors from 'cors';
 import path from 'path';

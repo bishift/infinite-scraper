@@ -7,13 +7,12 @@
     "scraper": "dist/cli.js"
   },
   "scripts": {
-    "build": "tsc",
-    "postbuild": "node -e \"require('fs').mkdirSync('dist/browser',{recursive:true});require('fs').copyFileSync('src/browser/injected-script.js','dist/browser/injected-script.js');require('fs').mkdirSync('dist/mcp',{recursive:true});require('fs').copyFileSync('src/mcp/agent-picker-script.js','dist/mcp/agent-picker-script.js')\"",
+    "build": "node scripts/compile.js",
     "dev": "ts-node src/cli.ts",
     "start": "node scripts/demarrage.js",
     "serve": "node scripts/demarrage.js",
     "typecheck": "tsc --noEmit",
-    "test": "npm run build && node --test tests/doc.test.js tests/npm.test.js",
+    "test": "node tests/lance.js",
     "mcp:agent": "node scripts/mcp-agent-start.js"
   },
   "keywords": [

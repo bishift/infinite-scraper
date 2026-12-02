@@ -16,6 +16,8 @@ export interface AppConfig {
   outputDir: string;
   serverPort: number;
   cache?: CacheConfig;
+  /** Navigateurs : dossier (relatif au dépôt, défaut .navigateurs) et canal (chromium, msedge, chrome). Lu par scripts/navigateurs.js. */
+  navigateurs?: { dossier?: string; canal?: string };
 }
 
 // ─── Page Mapping ─────────────────────────────────────────────────────────────

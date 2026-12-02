@@ -1,0 +1,5 @@
+{
+  "fichier": "scripts/mcp-agent-start.js",
+  "remplacements": [["process.chdir(racine);\n", "process.chdir(racine);\nconsole.log('[mcp-agent-start] compilation et navigateurs');\n"]],
+  "patch": "verifie/defauts/lanceur-mcp-json-seul.patch"
+}
