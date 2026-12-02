@@ -1,0 +1,68 @@
+{
+  "name": "get-garanties-all-rangs",
+  "description": "Récupérer en une exécution les garanties de TOUS les rangs d'un contrat individuel (écran Produits/Garanties) : pour chaque assuré, toutes les lignes de la couverture (produit, garantie, dates d'adhésion et de radiation du produit et de la garantie), toutes pages comprises. Résultat : tableau 'assures', une entrée par rang avec sa liste 'garanties'.",
+  "createdAt": "2026-11-18T10:00:00.000Z",
+  "updatedAt": "2026-11-18T10:00:00.000Z",
+  "parameters": [
+    {
+      "name": "n_contrat_individuel",
+      "label": "N° contrat individuel",
+      "type": "string",
+      "example": "X0000002"
+    }
+  ],
+  "steps": [
+    {
+      "action": "navigate",
+      "url": "https://prestast-mdg.ra1.intra.groupama.fr/mdg-web/Go.do?id=ACCO03STD",
+      "description": "Ouvre directement l'écran Consultation contrat individuel"
+    },
+    {
+      "action": "fill",
+      "selector": "#numeroContrat",
+      "label": "N° contrat individuel",
+      "value": "{{n_contrat_individuel}}",
+      "description": "N° contrat individuel"
+    },
+    {
+      "action": "click",
+      "selector": "#btRecherche",
+      "label": null
+    },
+    {
+      "action": "click",
+      "selector": "div:nth-of-type(7) > div > div > div > div:nth-of-type(3) > ul > li:nth-of-type(7) > div",
+      "label": null,
+      "description": "Étape « Produits/Garanties » (7e cercle du parcours)"
+    },
+    {
+      "action": "waitForSelector",
+      "selector": "#TableAssures tbody td",
+      "description": "Attend le tableau des adhérents"
+    },
+    {
+      "action": "forEachTableRow",
+      "description": "Pour chaque rang : sélection de l'assuré (rechargement de la couverture par AI), puis lecture de toute la couverture",
+      "tableSelector": "#TableAssures",
+      "match": [
+        {
+          "column": "Rang",
+          "operator": "notEmpty"
+        }
+      ],
+      "dedupeColumn": "Rang",
+      "clickColumn": "Rang",
+      "resultsKey": "assures",
+      "steps": [
+        {
+          "action": "evaluateRows",
+          "description": "Toutes les lignes de #TableGaranties, toutes pages comprises (API DataTables d'AI), une entrée par ligne",
+          "frameSelector": "#TableGaranties",
+          "resultsKey": "garanties",
+          "mergeKey": "n",
+          "script": "() => {\n  const table = document.querySelector('#TableGaranties');\n  const headerRow = table.querySelector('thead > tr') || table.querySelector('tr');\n  const headers = Array.from(headerRow.querySelectorAll('th, td')).map((c) => (c.textContent || '').trim().replace(/\\s+/g, ' '));\n  const col = (name) => headers.indexOf(name);\n  if (col('Garantie') < 0) throw new Error('colonne Garantie absente de #TableGaranties');\n  // Toutes les lignes, pas seulement la page affichée : API DataTables si présente, sinon le corps du tableau\n  const $ = window.jQuery;\n  const rows = $ && $.fn && $.fn.dataTable && $.fn.dataTable.isDataTable(table)\n    ? $(table).DataTable().rows().nodes().toArray()\n    : Array.from(table.querySelectorAll('tbody > tr')).filter((r) => !r.querySelector('td.dataTables_empty'));\n  return rows.map((tr, n) => {\n    const cells = Array.from(tr.querySelectorAll('td'));\n    const cell = (name) => { const i = col(name); return i >= 0 && cells[i] ? (cells[i].textContent || '').trim() : ''; };\n    const garantie = cell('Garantie');\n    return {\n      n,\n      code_produit: cell('Code Produit'),\n      garantie: garantie.replace(/\\s*\\(.*\\)\\s*$/, ''),\n      garantie_libelle: garantie,\n      date_adhesion_produit: cell('Date adhés. prdt'),\n      date_radiation_produit: cell('Date radiat. prdt'),\n      date_adhesion_garantie: cell('Date adhés. gar.'),\n      date_radiation_garantie: cell('Date radiat. gar.'),\n    };\n  }).filter((g) => g.garantie !== '');\n}"
+        }
+      ]
+    }
+  ]
+}

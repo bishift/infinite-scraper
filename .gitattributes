@@ -1,0 +1,4 @@
+# Script Windows : fins de ligne CRLF (cmd lit mal un .bat en LF)
+*.bat text eol=crlf
+# Bibliothèques front copiées à l identique : aucune conversion
+src/server/public/vendor/** -text

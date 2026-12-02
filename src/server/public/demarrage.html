@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Démarrer Infinite Scrapper | Infinite Scrapper</title>
+    <!-- Page ouverte par start.bat quand le démarrage bloque : lisible sans serveur (fichier local), chemins relatifs -->
+    <link rel="stylesheet" href="vendor/font-awesome-6.0.0-beta3/css/all.min.css">
+    <link rel="stylesheet" href="doc/charte.css">
+    <style>
+        .aide { padding: 16px 20px; margin-bottom: 14px; scroll-margin-top: 16px; }
+        .aide:target { box-shadow: 0 0 0 3px var(--danger); }
+        .aide h2 { margin-top: 0 !important; }
+        .aide ol { margin: 8px 0 0; padding-left: 22px; line-height: 1.7; font-size: 14px; }
+        .aide p { margin: 6px 0; font-size: 14px; max-width: 95ch; }
+    </style>
+</head>
+<body>
+<header class="topbar"><div class="topbar-inner">
+    <span class="wordmark"><span class="wordmark-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Infinite Scrapper</span>
+</div></header>
+<main class="doc">
+    <header class="page-head"><div>
+        <div class="page-kicker">PrestaST Infinite Scrapper</div>
+        <h1 class="page-title">Le démarrage s’est arrêté</h1>
+        <p class="lede">start.bat a rencontré l’un des problèmes ci-dessous (le sien est encadré en rouge). Une fois corrigé, relancez start.bat :
+            il reprend où il s’est arrêté, puis ouvre la page d’état de l’installation.</p>
+    </div></header>
+
+    <section class="doc-card aide" id="sans-node">
+        <h2>Node.js est introuvable</h2>
+        <p>Infinite Scrapper est écrit pour Node.js. start.bat l’a cherché dans le PATH, dans les dossiers d’installation habituels, chez nvm et dans les versions fournies avec IntelliJ, sans le trouver.</p>
+        <ol>
+            <li>Installer <b>Node.js 22 LTS</b> : par le catalogue de logiciels de l’entreprise s’il le propose, sinon depuis <a href="https://nodejs.org/fr/download">nodejs.org</a> (programme d’installation Windows, options par défaut).</li>
+            <li>Fermer puis rouvrir la fenêtre de commande, pour qu’elle voie le nouveau PATH.</li>
+            <li>Relancer start.bat.</li>
+        </ol>
+    </section>
+
+    <section class="doc-card aide" id="trop-ancien">
+        <h2>Node.js est trop ancien</h2>
+        <p>Infinite Scrapper demande Node.js 18 au minimum ; il est développé et testé avec Node.js 22. La version trouvée est affichée dans la fenêtre de start.bat.</p>
+        <ol>
+            <li>Installer <b>Node.js 22 LTS</b> (voir ci-dessus) ; il remplace l’ancienne version.</li>
+            <li>Relancer start.bat.</li>
+        </ol>
+    </section>
+
+    <section class="doc-card aide" id="dependances">
+        <h2>Les dépendances ne s’installent pas</h2>
+        <p>start.bat lance <code>npm install</code>, qui télécharge les paquets du projet depuis le registre npm. L’erreur exacte est dans la fenêtre de start.bat.</p>
+        <ol>
+            <li>Vérifier l’accès au réseau de l’entreprise (VPN) et au registre npm.</li>
+            <li>Si npm est introuvable : réinstaller Node.js 22 LTS, qui le fournit.</li>
+            <li>Relancer start.bat.</li>
+        </ol>
+    </section>
+
+    <section class="doc-card aide" id="compilation">
+        <h2>La compilation échoue</h2>
+        <p>start.bat lance <code>npm run build</code> quand le code a changé. Une erreur de compilation vient du code du dépôt, pas du poste.</p>
+        <ol>
+            <li>Mettre le dépôt à jour (<code>git pull</code>) : la version publiée compile.</li>
+            <li>Si l’erreur persiste, transmettre le message affiché dans la fenêtre de start.bat à la personne qui maintient Infinite Scrapper.</li>
+        </ol>
+    </section>
+</main>
+</body>
+</html>

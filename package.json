@@ -1,0 +1,45 @@
+{
+  "name": "prestast-infinite-scraper",
+  "version": "1.0.0",
+  "description": "Browser automation tool with macro recording, parameterized replay, and HTTP API",
+  "main": "dist/cli.js",
+  "bin": {
+    "scraper": "dist/cli.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "postbuild": "node -e \"require('fs').mkdirSync('dist/browser',{recursive:true});require('fs').copyFileSync('src/browser/injected-script.js','dist/browser/injected-script.js');require('fs').mkdirSync('dist/mcp',{recursive:true});require('fs').copyFileSync('src/mcp/agent-picker-script.js','dist/mcp/agent-picker-script.js')\"",
+    "dev": "ts-node src/cli.ts",
+    "start": "node scripts/demarrage.js",
+    "serve": "node scripts/demarrage.js",
+    "typecheck": "tsc --noEmit",
+    "test": "npm run build && node --test tests/doc.test.js",
+    "mcp:agent": "node scripts/mcp-agent-start.js"
+  },
+  "keywords": [
+    "playwright",
+    "automation",
+    "scraper",
+    "macro"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.0.4",
+    "commander": "^12.1.0",
+    "cors": "^2.8.6",
+    "express": "^5.0.1",
+    "playwright": "^1.50.0",
+    "swagger-ui-express": "^5.0.1"
+  },
+  "devDependencies": {
+    "@types/cors": "^2.8.19",
+    "@types/express": "^5.0.0",
+    "@types/node": "^22.0.0",
+    "@types/swagger-ui-express": "^4.1.8",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.7.0"
+  }
+}

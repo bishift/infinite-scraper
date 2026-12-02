@@ -1,0 +1,60 @@
+{
+  "name": "get-date-debut-contrat",
+  "description": "Récupérer la date de début d'un contrat individuel ou adhésion à un contrat collectif",
+  "createdAt": "2026-03-05T17:07:56.739Z",
+  "updatedAt": "2026-03-05T17:35:23.095Z",
+  "parameters": [
+    {
+      "name": "n_contrat_individuel",
+      "label": "N° contrat individuel",
+      "type": "string",
+      "example": "X0000002"
+    }
+  ],
+  "steps": [
+    {
+      "action": "navigate",
+      "url": "https://prestast-mdg.ra1.intra.groupama.fr/mdg-web/"
+    },
+    {
+      "action": "click",
+      "selector": "div:nth-of-type(5) > div:nth-of-type(2) > div > nav > div > a:nth-of-type(3)",
+      "label": null
+    },
+    {
+      "action": "click",
+      "selector": "div:nth-of-type(5) > div:nth-of-type(2) > div > nav > div > div:nth-of-type(3) > a",
+      "label": null
+    },
+    {
+      "action": "waitForSelector",
+      "selector": "#numeroContrat"
+    },
+    {
+      "action": "fill",
+      "selector": "#numeroContrat",
+      "label": "N° contrat individuel",
+      "value": "{{n_contrat_individuel}}",
+      "description": "N° contrat individuel"
+    },
+    {
+      "action": "press",
+      "selector": "#numeroContrat",
+      "label": "N° contrat individuel",
+      "key": "Enter"
+    },
+    {
+      "action": "waitForNavigation"
+    },
+    {
+      "action": "waitForSelector",
+      "selector": "#dateDebutEffet-static"
+    },
+    {
+      "action": "extract",
+      "selector": "#dateDebutEffet-static",
+      "label": null,
+      "resultKey": "date_debut_effet"
+    }
+  ]
+}

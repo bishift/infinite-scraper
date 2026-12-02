@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tableau de bord | Infinite Scrapper</title>
+  <link rel="stylesheet" href="/vendor/font-awesome-6.0.0-beta3/css/all.min.css">
+  <link rel="stylesheet" href="/doc/charte.css">
+  <style>
+    /* Onglets Macros / Pages recensées */
+    .onglets { --f: var(--accent); display: flex; align-items: center; gap: 4px; margin-bottom: 16px; border-bottom: 1px solid var(--hairline-strong); }
+    .onglet { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 14px; margin-bottom: -1px;
+      border: 0; border-bottom: 3px solid transparent; background: none; font: inherit; font-size: 14px; font-weight: 500;
+      color: var(--text-2); cursor: pointer; }
+    .onglet:hover { color: var(--text); }
+    .onglet.is-current { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
+    .onglet:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+    .onglet .section-count:empty { display: none; }
+    .onglets .enregistrer { margin-left: auto; }
+    .tab { display: none; }
+    .tab.active { display: block; }
+
+    /* Tableaux */
+    /* Colonne de texte : prend la place restante ; description à la ligne, adresse tronquée */
+    .data-table td.texte { white-space: normal; width: 100%; min-width: 300px; max-width: 0; }
+    .data-table td.nombre, .data-table th.nombre { text-align: right; }
+    .data-table td.action { width: 1px; text-align: right; }
+    .nom { font-family: Consolas, "Cascadia Mono", monospace; font-size: 13px; font-weight: 600; white-space: nowrap; }
+    .detail { margin-top: 2px; color: var(--text-2); }
+    .adresse { margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      font-family: Consolas, "Cascadia Mono", monospace; font-size: 11.5px; color: var(--text-3); }
+    .data-table tr.ouvrable { cursor: pointer; }
+    .btn-sm { height: 26px; padding: 0 10px; font-size: 12px; gap: 6px; }
+    .pill--warn { background: var(--warn-tint); color: var(--warn); }
+    .empty a { color: var(--accent); }
+
+    /* Fenêtre « Exécuter » */
+    .modal .modal-label { margin: -8px 0 16px; }
+    .champ { margin-bottom: 14px; }
+    .champ label { display: block; margin-bottom: 6px; font-size: 12px; font-weight: 600; color: var(--text-2); }
+    .saisie { width: 100%; height: 34px; padding: 0 10px; border: 1px solid var(--hairline-strong); border-radius: var(--r-control);
+      background: var(--surface); font: inherit; color: var(--text); }
+    .saisie:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-tint); }
+    .case { display: flex; align-items: center; gap: 8px; color: var(--text-2); cursor: pointer; }
+    .resultat { margin-top: 16px; border-radius: var(--r-control); border: 1px solid; overflow: hidden; }
+    .resultat-tete { display: flex; align-items: center; gap: 8px; padding: 8px 12px; font-weight: 600; }
+    .resultat.is-ok { border-color: var(--ok); }
+    .resultat.is-ok .resultat-tete { background: var(--ok-tint); color: var(--ok); }
+    .resultat.is-ko { border-color: var(--danger); }
+    .resultat.is-ko .resultat-tete { background: var(--danger-tint); color: var(--danger); }
+    .resultat pre { margin: 0; padding: 10px 12px; max-height: 320px; overflow: auto; background: var(--surface-2);
+      font-family: Consolas, "Cascadia Mono", monospace; font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+    /* Fenêtre « Page recensée » */
+    .modal-lg { max-height: 85vh; }
+    .modal-head > div { min-width: 0; }
+    .modal-head .adresse { max-width: 560px; }
+    .modal-corps { flex: 1; min-height: 0; overflow: auto; }
+    .modal-corps .data-table td.selecteur { max-width: 260px; overflow: hidden; text-overflow: ellipsis;
+      font-family: Consolas, "Cascadia Mono", monospace; font-size: 11.5px; color: var(--text-3); }
+    .balise { font-family: Consolas, "Cascadia Mono", monospace; font-size: 12px; color: var(--accent); }
+
+    /* Fenêtre « Enregistrer une macro » */
+    .rec-point { color: #ffb3ad; font-size: 10px; }
+    .avert { min-height: 1em; margin-top: 4px; font-size: 12px; color: var(--warn); }
+    .rec-en-cours { display: flex; align-items: center; gap: 10px; padding: 12px 14px; margin-bottom: 12px; border-radius: var(--r-control);
+      background: var(--danger-tint); color: var(--danger); font-weight: 600; }
+    .rec-en-cours .fa-circle { font-size: 10px; }
+    .rec-compte { margin-left: auto; font-weight: 500; color: var(--text-2); }
+    .resultat.is-warn { border-color: var(--warn); }
+    .resultat.is-warn .resultat-tete { background: var(--warn-tint); color: var(--warn); }
+    .rec-params { padding: 8px 12px; color: var(--text-2); }
+    .rec-params code { font-family: Consolas, "Cascadia Mono", monospace; font-size: 12px; color: var(--text); background: var(--surface-2);
+      padding: 1px 6px; border-radius: 4px; }
+  </style>
+</head>
+<body>
+<!-- barre du haut -->
+<main class="page">
+  <header class="page-head">
+    <div class="page-kicker">PrestaST Infinite Scrapper</div>
+    <h1 class="page-title">Tableau de bord</h1>
+  </header>
+
+  <div class="onglets" role="tablist">
+    <button class="onglet is-current" role="tab" aria-selected="true" onclick="showTab('macros', this)">
+      <i class="fa-solid fa-list-check" aria-hidden="true"></i>Macros<span class="section-count" id="nb-macros"></span></button>
+    <button class="onglet" role="tab" aria-selected="false" onclick="showTab('pages', this)">
+      <i class="fa-solid fa-sitemap" aria-hidden="true"></i>Pages recensées<span class="section-count" id="nb-pages"></span></button>
+    <button class="btn btn-primary btn-sm enregistrer" onclick="ouvrirEnregistrement()">
+      <i class="fa-solid fa-circle rec-point" aria-hidden="true"></i>Enregistrer une macro</button>
+    <button class="btn btn-secondary btn-sm" onclick="actualiser()">
+      <i class="fa-solid fa-rotate-right" aria-hidden="true"></i>Actualiser</button>
+  </div>
+
+  <section id="tab-macros" class="tab active" role="tabpanel">
+    <div class="card"><div class="card-scroll" id="macros-list"><div class="empty">Chargement…</div></div></div>
+  </section>
+
+  <section id="tab-pages" class="tab" role="tabpanel">
+    <div class="card"><div class="card-scroll" id="pages-list"><div class="empty">Chargement…</div></div></div>
+  </section>
+</main>
+
+<!-- Fenêtre « Exécuter » -->
+<div class="overlay" id="run-modal" onclick="closeModal(event)">
+  <div class="modal modal-md" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <h2 class="modal-title" id="modal-title">Exécuter</h2>
+    <p class="modal-label" id="modal-desc"></p>
+    <div id="modal-fields"></div>
+    <label class="case"><input type="checkbox" id="modal-headed">Afficher le navigateur</label>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal()">Fermer</button>
+      <button class="btn btn-primary" id="modal-run-btn" onclick="submitRun()"></button>
+    </div>
+    <div id="modal-result"></div>
+  </div>
+</div>
+
+<!-- Fenêtre « Page recensée » -->
+<div class="overlay" id="page-modal" onclick="closePageModal(event)">
+  <div class="modal modal-lg" role="dialog" aria-modal="true" aria-labelledby="page-modal-title">
+    <div class="modal-head">
+      <div>
+        <h2 class="modal-title" id="page-modal-title"></h2>
+        <div class="adresse" id="page-modal-url"></div>
+      </div>
+      <button class="btn-icon" onclick="closePageModal()" aria-label="Fermer"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+    </div>
+    <div class="modal-corps" id="page-modal-elements"></div>
+  </div>
+</div>
+
+<!-- Fenêtre « Enregistrer une macro » -->
+<div class="overlay" id="rec-modal" onclick="fermerEnregistrement(event)">
+  <div class="modal modal-md" role="dialog" aria-modal="true" aria-labelledby="rec-titre">
+    <h2 class="modal-title" id="rec-titre">Enregistrer une macro</h2>
+    <div id="rec-corps"></div>
+    <div class="modal-actions" id="rec-actions"></div>
+  </div>
+</div>
+
+<script>
+  let currentMacro = null;
+  const BOUTON_EXECUTER = '<i class="fa-solid fa-play" aria-hidden="true"></i>Exécuter';
+
+  const esc = (t) => String(t ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  const date = (iso) => iso ? new Date(iso).toLocaleDateString('fr-FR') : '—';
+  const vide = (html) => `<div class="empty">${html}</div>`;
+
+  // ── Onglets ────────────────────────────────────────────────────────────────
+  function showTab(name, btn) {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.onglet').forEach(b => { b.classList.remove('is-current'); b.setAttribute('aria-selected', 'false'); });
+    document.getElementById('tab-' + name).classList.add('active');
+    btn.classList.add('is-current');
+    btn.setAttribute('aria-selected', 'true');
+    if (name === 'macros') loadMacros();
+    if (name === 'pages') loadPages();
+  }
+
+  function actualiser() {
+    if (document.getElementById('tab-pages').classList.contains('active')) loadPages(); else loadMacros();
+  }
+
+  // ── Macros ─────────────────────────────────────────────────────────────────
+  async function loadMacros() {
+    const el = document.getElementById('macros-list');
+    el.innerHTML = vide('Chargement…');
+    try {
+      const res = await fetch('/api/macros');
+      const { macros } = await res.json();
+      nomsMacros = new Set(macros.map(m => m.name));
+      document.getElementById('nb-macros').textContent = macros.length || '';
+      if (!macros.length) {
+        el.innerHTML = vide('Aucune macro. <a href="/doc/enregistrer">Enregistrer une macro</a>');
+        return;
+      }
+      el.innerHTML = `<table class="data-table">
+        <thead><tr><th>Macro</th><th class="nombre">Paramètres</th><th class="nombre">Étapes</th><th>Modifiée le</th><th></th></tr></thead>
+        <tbody>${macros.map(renderMacroRow).join('')}</tbody></table>`;
+    } catch (e) {
+      el.innerHTML = vide(`Lecture impossible : ${esc(e.message)}`);
+    }
+  }
+
+  function renderMacroRow(m) {
+    const action = m.status === 'implemented'
+      ? `<button class="btn btn-primary btn-sm" onclick="openRunModal('${esc(m.name)}')">${BOUTON_EXECUTER}</button>`
+      : `<span class="pill pill--warn" title="Enregistrement interrompu">Sans étapes</span>`;
+    return `<tr>
+      <td class="texte"><div class="nom">${esc(m.name)}</div>${m.description ? `<div class="detail">${esc(m.description)}</div>` : ''}</td>
+      <td class="nombre">${m.parameterCount}</td>
+      <td class="nombre">${m.stepCount}</td>
+      <td>${date(m.updatedAt)}</td>
+      <td class="action">${action}</td>
+    </tr>`;
+  }
+
+  // ── Fenêtre « Exécuter » ───────────────────────────────────────────────────
+  async function openRunModal(name) {
+    const res = await fetch('/api/macros/' + encodeURIComponent(name));
+    const { macro } = await res.json();
+    currentMacro = macro;
+
+    document.getElementById('modal-title').textContent = 'Exécuter ' + macro.name;
+    document.getElementById('modal-desc').textContent = macro.description || '';
+    document.getElementById('modal-result').innerHTML = '';
+    document.getElementById('modal-headed').checked = false;
+
+    document.getElementById('modal-fields').innerHTML = macro.parameters.length === 0
+      ? '<p class="modal-label">Sans paramètre.</p>'
+      : macro.parameters.map(p => `
+        <div class="champ">
+          <label for="param-${esc(p.name)}">${esc(p.label || p.name)}</label>
+          <input class="saisie" type="text" id="param-${esc(p.name)}" placeholder="${esc(p.example || '')}" autocomplete="off">
+        </div>`).join('');
+
+    const btn = document.getElementById('modal-run-btn');
+    btn.disabled = false;
+    btn.classList.remove('is-loading');
+    btn.innerHTML = BOUTON_EXECUTER;
+    document.getElementById('run-modal').classList.add('open');
+    (document.querySelector('#modal-fields input') || btn).focus();
+  }
+
+  async function submitRun() {
+    if (!currentMacro) return;
+    const params = {};
+    for (const p of currentMacro.parameters) {
+      params[p.name] = document.getElementById('param-' + p.name)?.value ?? '';
+    }
+    const headed = document.getElementById('modal-headed').checked;
+
+    const btn = document.getElementById('modal-run-btn');
+    btn.disabled = true;
+    btn.classList.add('is-loading');
+    btn.innerHTML = BOUTON_EXECUTER.replace('Exécuter', 'Exécution…');
+    document.getElementById('modal-result').innerHTML = '';
+
+    try {
+      const res = await fetch('/api/macros/' + encodeURIComponent(currentMacro.name) + '/run', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ params, headed }),
+      });
+      const { result } = await res.json();
+      const donnees = result.data && Object.keys(result.data).length ? `<pre>${esc(JSON.stringify(result.data, null, 2))}</pre>` : '';
+      document.getElementById('modal-result').innerHTML = result.success
+        ? `<div class="resultat is-ok"><div class="resultat-tete"><i class="fa-solid fa-circle-check" aria-hidden="true"></i>Terminé</div>${donnees}</div>`
+        : `<div class="resultat is-ko"><div class="resultat-tete"><i class="fa-solid fa-circle-xmark" aria-hidden="true"></i>Échec${result.error ? ' : ' + esc(result.error) : ''}</div>${donnees}</div>`;
+    } catch (e) {
+      document.getElementById('modal-result').innerHTML =
+        `<div class="resultat is-ko"><div class="resultat-tete"><i class="fa-solid fa-circle-xmark" aria-hidden="true"></i>${esc(e.message)}</div></div>`;
+    } finally {
+      btn.disabled = false;
+      btn.classList.remove('is-loading');
+      btn.innerHTML = BOUTON_EXECUTER;
+    }
+  }
+
+  function closeModal(event) {
+    if (!event || event.target === document.getElementById('run-modal')) {
+      document.getElementById('run-modal').classList.remove('open');
+    }
+  }
+
+  // ── Pages recensées ────────────────────────────────────────────────────────
+  async function loadPages() {
+    const el = document.getElementById('pages-list');
+    el.innerHTML = vide('Chargement…');
+    try {
+      const res = await fetch('/api/pages');
+      const { pages } = await res.json();
+      document.getElementById('nb-pages').textContent = pages.length || '';
+      if (!pages.length) {
+        el.innerHTML = vide('Aucune page recensée.');
+        return;
+      }
+      el.innerHTML = `<table class="data-table">
+        <thead><tr><th>Page</th><th class="nombre">Éléments</th><th>Recensée le</th></tr></thead>
+        <tbody>${pages.map(p => `<tr class="ouvrable" onclick="openPageModal('${esc(p.slug)}')">
+          <td class="texte"><div class="link">${esc(p.title || p.slug)}</div><div class="adresse" title="${esc(p.url)}">${esc(p.url)}</div></td>
+          <td class="nombre">${p.elementCount}</td>
+          <td>${date(p.capturedAt)}</td>
+        </tr>`).join('')}</tbody></table>`;
+    } catch (e) {
+      el.innerHTML = vide(`Lecture impossible : ${esc(e.message)}`);
+    }
+  }
+
+  async function openPageModal(slug) {
+    const res = await fetch('/api/pages/' + encodeURIComponent(slug));
+    const { pageMap } = await res.json();
+
+    document.getElementById('page-modal-title').textContent = pageMap.title || slug;
+    const url = document.getElementById('page-modal-url');
+    url.textContent = pageMap.url;
+    url.title = pageMap.url;
+
+    document.getElementById('page-modal-elements').innerHTML = pageMap.elements.length
+      ? `<table class="data-table">
+          <thead><tr><th>Élément</th><th>Libellé</th><th>Sélecteur</th></tr></thead>
+          <tbody>${pageMap.elements.map(e => `<tr>
+            <td><span class="balise">${esc(e.tag)}${e.inputType ? '[' + esc(e.inputType) + ']' : ''}</span></td>
+            <td class="texte">${e.label ? esc(e.label) : '<span class="detail">—</span>'}</td>
+            <td class="selecteur" title="${esc(e.selector)}">${esc(e.selector)}</td>
+          </tr>`).join('')}</tbody></table>`
+      : vide('Aucun élément.');
+
+    document.getElementById('page-modal').classList.add('open');
+  }
+
+  function closePageModal(event) {
+    if (!event || event.target === document.getElementById('page-modal')) {
+      document.getElementById('page-modal').classList.remove('open');
+    }
+  }
+
+  // ── Enregistrer une macro ──────────────────────────────────────────────────
+  const NOM_MACRO = /^[a-z0-9][a-z0-9-]*$/;
+  let nomsMacros = new Set();
+  let suivi = null;
+
+  function ouvrirEnregistrement() {
+    document.getElementById('rec-modal').classList.add('open');
+    rafraichirEnregistrement(true);
+  }
+
+  function fermerEnregistrement(event) {
+    if (!event || event.target === document.getElementById('rec-modal')) {
+      document.getElementById('rec-modal').classList.remove('open');
+    }
+  }
+
+  async function rafraichirEnregistrement(nouveau = false) {
+    let etat = { etat: 'aucun' };
+    try { etat = await (await fetch('/api/enregistrement')).json(); } catch (e) { /* serveur injoignable : formulaire */ }
+    afficherEnregistrement(etat, nouveau);
+  }
+
+  /** nouveau : la fenêtre vient d'être ouverte ; un enregistrement terminé n'est alors plus montré. */
+  function afficherEnregistrement(e, nouveau = false) {
+    const corps = document.getElementById('rec-corps'), actions = document.getElementById('rec-actions');
+    clearTimeout(suivi);
+    if (e.etat === 'demarrage' || e.etat === 'en-cours') {
+      const n = e.actions || 0;
+      corps.innerHTML = `<div class="rec-en-cours"><i class="fa-solid fa-circle" aria-hidden="true"></i>Enregistrement de ${esc(e.nom)}
+          <span class="rec-compte">${n} action${n > 1 ? 's' : ''}</span></div>
+        <p class="modal-label">Faites la navigation dans le navigateur ouvert, puis terminez.</p>`;
+      actions.innerHTML = `<button class="btn btn-secondary" onclick="fermerEnregistrement()">Fermer</button>
+        <button class="btn btn-primary" onclick="terminerEnregistrement(this)"><i class="fa-solid fa-stop" aria-hidden="true"></i>Terminer</button>`;
+      suivi = setTimeout(rafraichirEnregistrement, 1000);
+      return;
+    }
+    if (!nouveau && e.etat === 'termine') {
+      const m = e.macro;
+      corps.innerHTML = m
+        ? `<div class="resultat is-ok"><div class="resultat-tete"><i class="fa-solid fa-circle-check" aria-hidden="true"></i>${esc(e.nom)} enregistrée : ${m.etapes} étape${m.etapes > 1 ? 's' : ''}</div>
+            ${m.parametres.length ? `<div class="rec-params">Paramètres : ${m.parametres.map(p => `<code title="${esc(p.libelle)}">${esc(p.nom)}</code>`).join(' ')}</div>` : ''}</div>`
+        : `<div class="resultat is-warn"><div class="resultat-tete"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>Aucune action enregistrée : rien n’a été écrit</div></div>`;
+      actions.innerHTML = `<button class="btn btn-secondary" onclick="fermerEnregistrement()">Fermer</button>`
+        + (m ? `<button class="btn btn-primary" onclick="fermerEnregistrement(); openRunModal('${esc(e.nom)}')">${BOUTON_EXECUTER}</button>`
+             : `<button class="btn btn-primary" onclick="afficherEnregistrement({ etat: 'aucun' }, true)">Recommencer</button>`);
+      loadMacros();
+      return;
+    }
+    if (!nouveau && e.etat === 'erreur') {
+      corps.innerHTML = `<div class="resultat is-ko"><div class="resultat-tete"><i class="fa-solid fa-circle-xmark" aria-hidden="true"></i>${esc(e.erreur)}</div></div>`;
+      actions.innerHTML = `<button class="btn btn-secondary" onclick="fermerEnregistrement()">Fermer</button>
+        <button class="btn btn-primary" onclick="afficherEnregistrement({ etat: 'aucun' }, true)">Recommencer</button>`;
+      return;
+    }
+    corps.innerHTML = `
+      <div class="champ"><label for="rec-nom">Nom</label>
+        <input class="saisie" id="rec-nom" placeholder="ex. get-date-debut-contrat" autocomplete="off" oninput="verifierNom()">
+        <div class="avert" id="rec-avert"></div></div>
+      <div class="champ"><label for="rec-desc">Description</label>
+        <input class="saisie" id="rec-desc" autocomplete="off"></div>
+      <div class="champ"><label for="rec-url">Adresse de départ</label>
+        <input class="saisie" id="rec-url" placeholder="celle de config.json" autocomplete="off"></div>
+      <div id="rec-erreur"></div>`;
+    actions.innerHTML = `<button class="btn btn-secondary" onclick="fermerEnregistrement()">Fermer</button>
+      <button class="btn btn-primary" id="rec-go" onclick="commencerEnregistrement(this)"><i class="fa-solid fa-circle rec-point" aria-hidden="true"></i>Commencer</button>`;
+    document.getElementById('rec-nom').focus();
+  }
+
+  function verifierNom() {
+    const nom = document.getElementById('rec-nom').value.trim();
+    document.getElementById('rec-avert').textContent = !nom ? ''
+      : !NOM_MACRO.test(nom) ? 'Lettres minuscules, chiffres et tirets'
+      : nomsMacros.has(nom) ? 'Remplacera la macro existante' : '';
+    return NOM_MACRO.test(nom);
+  }
+
+  async function commencerEnregistrement(btn) {
+    if (!verifierNom()) { document.getElementById('rec-avert').textContent ||= 'Nom obligatoire'; return; }
+    const valeur = id => document.getElementById(id).value.trim();
+    btn.disabled = true;
+    btn.classList.add('is-loading');
+    btn.innerHTML = '<i class="fa-solid fa-circle" aria-hidden="true"></i>Ouverture du navigateur…';
+    try {
+      const res = await fetch('/api/enregistrement', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ nom: valeur('rec-nom'), description: valeur('rec-desc'), url: valeur('rec-url') }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || `HTTP ${res.status}`);
+      afficherEnregistrement(json);
+    } catch (e) {
+      document.getElementById('rec-erreur').innerHTML =
+        `<div class="resultat is-ko"><div class="resultat-tete"><i class="fa-solid fa-circle-xmark" aria-hidden="true"></i>${esc(e.message)}</div></div>`;
+      btn.disabled = false;
+      btn.classList.remove('is-loading');
+      btn.innerHTML = '<i class="fa-solid fa-circle rec-point" aria-hidden="true"></i>Commencer';
+    }
+  }
+
+  async function terminerEnregistrement(btn) {
+    btn.disabled = true;
+    btn.classList.add('is-loading');
+    await fetch('/api/enregistrement/arret', { method: 'POST' }).catch(() => {});
+    rafraichirEnregistrement();
+  }
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { closeModal(); closePageModal(); fermerEnregistrement(); }
+  });
+
+  loadMacros();
+  // Enregistrement en cours (page rechargée pendant un enregistrement) : la fenêtre se rouvre
+  fetch('/api/enregistrement').then(r => r.json()).then(e => { if (e.etat === 'en-cours' || e.etat === 'demarrage') ouvrirEnregistrement(); }).catch(() => {});
+  fetch('/api/pages').then(r => r.json()).then(({ pages }) => { document.getElementById('nb-pages').textContent = pages.length || ''; }).catch(() => {});
+</script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+node_modules/
+dist/
+sessions/
+output/
+.env
+*.tmp
+*.log
+tmp/
+# Cartes de pages : captures à la demande (commande map, outil MCP agent_map), propres à chaque poste
+data/pages/
+
+# Envoi sur GitHub (02/12/2026) : essais hors projet
+archive/hors-projet/

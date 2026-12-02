@@ -1,0 +1,10 @@
+{
+  "servers": {
+    "prestast-infinite-scraper-agent": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["scripts/mcp-agent-start.js"],
+      "cwd": "${workspaceFolder}"
+    }
+  }
+}

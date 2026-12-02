@@ -1,0 +1,54 @@
+{
+  "name": "get-date-debut-effet-dossier",
+  "description": "Macro: get-date-debut-effet-dossier",
+  "createdAt": "2026-03-06T14:58:56.340Z",
+  "updatedAt": "2026-03-06T14:59:58.338Z",
+  "parameters": [
+    {
+      "name": "n_contrat_individuel",
+      "label": "N° contrat individuel",
+      "type": "string",
+      "example": "X0000002"
+    }
+  ],
+  "steps": [
+    {
+      "action": "navigate",
+      "url": "https://prestast-mdg.ra1.intra.groupama.fr/mdg-web/"
+    },
+    {
+      "action": "clickByText",
+      "text": "Contrat individuel ou affiliation collective"
+    },
+    {
+      "action": "clickByText",
+      "text": "Consultation contrat Individuel"
+    },
+    {
+      "action": "navigate",
+      "url": "https://prestast-mdg.ra1.intra.groupama.fr/mdg-web/Go.do?id=ACCO03STD"
+    },
+    {
+      "action": "fill",
+      "selector": "#numeroContrat",
+      "label": "N° contrat individuel",
+      "value": "{{n_contrat_individuel}}",
+      "description": "N° contrat individuel"
+    },
+    {
+      "action": "click",
+      "selector": "#btRecherche",
+      "label": null
+    },
+    {
+      "action": "navigate",
+      "url": "https://prestast-mdg.ra1.intra.groupama.fr/mdg-web/contrat/ACIC.do?method=rechercher&CONTAINER_NOM_SCENARIO_ENREGISTREMENT=ACCO03STD_2348&CONTAINER_NOM_FONCTION=ACIC_100&AFFICHAGE_CONTAINER"
+    },
+    {
+      "action": "extract",
+      "selector": "#dateDebutEffet-static",
+      "label": null,
+      "resultKey": "datedebuteffet"
+    }
+  ]
+}

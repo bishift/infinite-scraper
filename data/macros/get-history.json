@@ -1,0 +1,50 @@
+{
+  "name": "get-history",
+  "description": "Macro: get-history",
+  "createdAt": "2026-09-09T12:32:04.468Z",
+  "updatedAt": "2026-09-09T12:33:40.569Z",
+  "parameters": [
+    {
+      "name": "n_contrat_individuel",
+      "label": "N° contrat individuel",
+      "type": "string",
+      "example": "O0000004"
+    }
+  ],
+  "steps": [
+    {
+      "action": "navigate",
+      "url": "https://prestast-mdg.ra1.intra.groupama.fr/mdg-web/"
+    },
+    {
+      "action": "clickByText",
+      "text": "Contrat individuel ou affiliation collective"
+    },
+    {
+      "action": "clickByText",
+      "text": "Consultation contrat Individuel"
+    },
+    {
+      "action": "fill",
+      "selector": "#numeroContrat",
+      "label": "N° contrat individuel",
+      "value": "{{n_contrat_individuel}}",
+      "description": "N° contrat individuel"
+    },
+    {
+      "action": "click",
+      "selector": "#btRecherche",
+      "label": null
+    },
+    {
+      "action": "click",
+      "selector": "div:nth-of-type(7) > div > div > div > div:nth-of-type(3) > ul > li:nth-of-type(2) > div",
+      "label": null
+    },
+    {
+      "action": "extractTable",
+      "tableSelector": "#TableOperations",
+      "resultKey": "tableoperations"
+    }
+  ]
+}
