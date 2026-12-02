@@ -1,0 +1,57 @@
+# usage-initial-retire : vue échouer sur un défaut planté, le 2026-12-02T14:24:06.250Z
+# témoin sans le défaut : code 0
+# avec le défaut : code 1
+
+## le défaut
+diff --git a/README.md b/README.md
+index 8436a29..be3f1ce 100644
+--- a/README.md
++++ b/README.md
+@@ -16,6 +16,8 @@ serveur MCP lui-même ; un tableau de bord et une documentation en ligne.
+ > obligerait à mettre à jour la configuration de chaque client MCP existant (application Claude, VS Code) : c'est
+ > laissé à une décision explicite. Les lignes de configuration ci-dessous utilisent donc le nom actuel.
+ 
++Les macros servent aussi à DB Reader.
++
+ ## Sommaire
+ 
+ 1. [Le serveur MCP](#le-serveur-mcp)
+
+## la sortie
+TAP version 13
+# Subtest: usage-initial-retire : aucun fichier suivi hors de archive/ ne nomme l application d entreprise, DB Reader ou Keycloak
+not ok 1 - usage-initial-retire : aucun fichier suivi hors de archive/ ne nomme l application d entreprise, DB Reader ou Keycloak
+  ---
+  duration_ms: 357.2435
+  location: 'C:\\Users\\huefr\\AppData\\Local\\Temp\\propriete-rouge-a6131667\\tests\\usage-initial.test.js:29:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+    + [
+    +   'README.md:19 « DB Reader »'
+    + ]
+    - []
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual:
+    0: 'README.md:19 « DB Reader »'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (C:\Users\huefr\AppData\Local\Temp\propriete-rouge-a6131667\tests\usage-initial.test.js:44:10)
+    Test.runInAsyncScope (node:async_hooks:211:14)
+    Test.run (node:internal/test_runner/test:934:25)
+    Test.start (node:internal/test_runner/test:833:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 516.4168
