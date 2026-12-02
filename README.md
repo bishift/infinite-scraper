@@ -1,4 +1,4 @@
-# PrestaST Infinite Scrapper
+# Infinite Scrapper
 
 Infinite Scrapper pilote un navigateur Chromium (Playwright) pour lire des données dans des applications web
 à partir de **macros** : des fichiers JSON (`data/macros/*.json`) qui
