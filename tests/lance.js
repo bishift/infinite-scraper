@@ -14,22 +14,26 @@ const { spawnSync, execFileSync } = require('child_process');
 const racine = path.resolve(__dirname, '..');
 const aModules = (d) => fs.existsSync(path.join(d, 'node_modules', 'playwright', 'package.json'));
 
-function arbreSource() {
-  if (process.env.AIS_MODULES && aModules(process.env.AIS_MODULES)) return process.env.AIS_MODULES;
+const aNavigateurs = (d) => fs.existsSync(path.join(d, '.navigateurs'));
+
+function autresArbres() {
   let liste = '';
-  try { liste = execFileSync('git', ['-C', racine, 'worktree', 'list', '--porcelain'], { encoding: 'utf8' }); } catch { return null; }
-  const arbres = liste.split(/\r?\n/).filter((l) => l.startsWith('worktree ')).map((l) => path.resolve(l.slice(9)));
-  return arbres.find((d) => d !== racine && aModules(d)) || null;
+  try { liste = execFileSync('git', ['-C', racine, 'worktree', 'list', '--porcelain'], { encoding: 'utf8' }); } catch { return []; }
+  return liste.split(/\r?\n/).filter((l) => l.startsWith('worktree ')).map((l) => path.resolve(l.slice(9))).filter((d) => d !== racine);
 }
 
 let jonction = null;
 if (!aModules(racine)) {
-  const source = arbreSource();
+  const arbres = autresArbres();
+  // De préférence un arbre qui a aussi ses navigateurs, pour que les tests à navigateur tournent dans l'arbre jetable.
+  const source = (process.env.AIS_MODULES && aModules(process.env.AIS_MODULES) && process.env.AIS_MODULES)
+    || arbres.find((d) => aModules(d) && aNavigateurs(d)) || arbres.find(aModules);
   if (!source) { console.error('[lance] node_modules absent ici et dans les autres arbres du dépôt : npm install d\'abord.'); process.exit(2); }
   jonction = path.join(racine, 'node_modules');
   fs.symlinkSync(path.join(source, 'node_modules'), jonction, 'junction');
-  if (!process.env.PLAYWRIGHT_BROWSERS_PATH && !fs.existsSync(path.join(racine, '.navigateurs')) && fs.existsSync(path.join(source, '.navigateurs'))) {
-    process.env.PLAYWRIGHT_BROWSERS_PATH = path.join(source, '.navigateurs');
+  const navigateurs = [source, ...arbres].find(aNavigateurs);
+  if (!process.env.PLAYWRIGHT_BROWSERS_PATH && !aNavigateurs(racine) && navigateurs) {
+    process.env.PLAYWRIGHT_BROWSERS_PATH = path.join(navigateurs, '.navigateurs');
   }
 }
 

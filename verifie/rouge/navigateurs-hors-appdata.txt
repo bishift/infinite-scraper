@@ -1,0 +1,78 @@
+# navigateurs-hors-appdata : vue échouer sur un défaut planté, le 2026-12-02T13:13:05.749Z
+# témoin sans le défaut : code 0
+# avec le défaut : code 1
+
+## le défaut
+diff --git a/src/mcp/agentServer.ts b/src/mcp/agentServer.ts
+index 0c4aec3..d168260 100644
+--- a/src/mcp/agentServer.ts
++++ b/src/mcp/agentServer.ts
+@@ -3,7 +3,6 @@
+ // - Écrire, relire, exécuter et archiver des macros (même moteur que la ligne de commande et l'API HTTP).
+ // - Consulter la connaissance des écrans (cartes de pages), les sessions, le cache et la configuration.
+ // Réutilise launcher / mapper / player / store / runner / cache sans les modifier.
+-import '../navigateurs.js'; // en premier : pose l'emplacement des navigateurs avant le chargement de Playwright
+ import * as fs from 'fs';
+ import * as path from 'path';
+ import type { Tool } from '@modelcontextprotocol/sdk/types.js';
+
+## la sortie
+TAP version 13
+# Subtest: une variable PLAYWRIGHT_BROWSERS_PATH déjà posée est respectée
+ok 1 - une variable PLAYWRIGHT_BROWSERS_PATH déjà posée est respectée
+  ---
+  duration_ms: 3.6354
+  ...
+# Subtest: sans la variable, le dossier du projet est posé : <dépôt>/.navigateurs
+ok 2 - sans la variable, le dossier du projet est posé : <dépôt>/.navigateurs
+  ---
+  duration_ms: 1.5761
+  ...
+# Subtest: config.json règle le dossier et le canal ; AIS_CANAL remplace le canal
+ok 3 - config.json règle le dossier et le canal ; AIS_CANAL remplace le canal
+  ---
+  duration_ms: 9.321
+  ...
+# Subtest: un processus qui charge dist/navigateurs.js puis Playwright cherche Chromium sous <dépôt>/.navigateurs
+ok 4 - un processus qui charge dist/navigateurs.js puis Playwright cherche Chromium sous <dépôt>/.navigateurs
+  ---
+  duration_ms: 2672.1508
+  ...
+# Subtest: invariant : chaque point d entrée importe navigateurs en premier, et tout fichier qui charge Playwright en valeur l a importé avant
+not ok 5 - invariant : chaque point d entrée importe navigateurs en premier, et tout fichier qui charge Playwright en valeur l a importé avant
+  ---
+  duration_ms: 40.5292
+  location: 'C:\\Users\\huefr\\AppData\\Local\\Temp\\propriete-rouge-944ae3bd\\tests\\navigateurs.test.js:53:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+    + [
+    +   "src/mcp/agentServer.ts : point d'entrée dont le premier import n'est pas navigateurs"
+    + ]
+    - []
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual:
+    0: "src/mcp/agentServer.ts : point d'entrée dont le premier import n'est pas navigateurs"
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (C:\Users\huefr\AppData\Local\Temp\propriete-rouge-944ae3bd\tests\navigateurs.test.js:77:10)
+    Test.runInAsyncScope (node:async_hooks:211:14)
+    Test.run (node:internal/test_runner/test:934:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:633:18)
+    Test.postRun (node:internal/test_runner/test:1045:19)
+    Test.run (node:internal/test_runner/test:973:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:633:7)
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 4
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2951.9561
