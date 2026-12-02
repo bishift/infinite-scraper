@@ -1,0 +1,72 @@
+# npm-un-seul-lanceur : vue échouer sur un défaut planté, le 2026-12-02T10:17:55.752Z
+# témoin sans le défaut : code 0
+# avec le défaut : code 1
+
+## le défaut
+diff --git a/scripts/demarrage.js b/scripts/demarrage.js
+--- a/scripts/demarrage.js
++++ b/scripts/demarrage.js
+@@ -36,7 +36,7 @@ function npm(args, etape) {
+   if (!outilNpm.cheminNpm()) arreter('npm est introuvable à côté de Node.js (' + path.dirname(process.execPath) + ').', 'dependances');
+   console.log('  ' + etape + ' : npm ' + args.join(' '));
+   // scripts/npm.js met le chemin de npm entre guillemets : C:\Program Files\nodejs\npm.cmd sans eux échoue
+-  var r = outilNpm.lancerNpm(args, { stdio: 'inherit' });
++  var r = spawnSync(path.join(path.dirname(process.execPath), 'npm.cmd'), args, { stdio: 'inherit', shell: true });
+   return r.status === 0;
+ }
+
+## la sortie
+TAP version 13
+# Subtest: npm se lance depuis un dossier dont le chemin contient une espace
+ok 1 - npm se lance depuis un dossier dont le chemin contient une espace
+  ---
+  duration_ms: 42.5993
+  ...
+# Subtest: sans npm à côté de Node.js, cheminNpm le dit (null) au lieu d inventer un chemin
+ok 2 - sans npm à côté de Node.js, cheminNpm le dit (null) au lieu d inventer un chemin
+  ---
+  duration_ms: 1.5845
+  ...
+# Subtest: un seul lanceur de npm : aucun autre fichier de scripts/ ou src/ ne passe par le shell ni ne nomme npm.cmd
+not ok 3 - un seul lanceur de npm : aucun autre fichier de scripts/ ou src/ ne passe par le shell ni ne nomme npm.cmd
+  ---
+  duration_ms: 31.0434
+  location: 'C:\\Users\\huefr\\AppData\\Local\\Temp\\propriete-rouge-e66ecc62\\tests\\npm.test.js:38:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    npm (ou un programme) lancé par le shell hors de scripts/npm.js
+    + actual - expected
+    
+    + [
+    +   "scripts\\demarrage.js:39 var r = spawnSync(path.join(path.dirname(process.execPath), 'npm.cmd'), args, { stdio: 'inherit', shell: true });"
+    + ]
+    - []
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual:
+    0: "scripts\\demarrage.js:39 var r = spawnSync(path.join(path.dirname(process.execPath), 'npm.cmd'), args, { stdio: 'inherit', shell: true });"
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (C:\Users\huefr\AppData\Local\Temp\propriete-rouge-e66ecc62\tests\npm.test.js:54:10)
+    Test.runInAsyncScope (node:async_hooks:211:14)
+    Test.run (node:internal/test_runner/test:934:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:633:18)
+    Test.postRun (node:internal/test_runner/test:1045:19)
+    Test.run (node:internal/test_runner/test:973:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:633:7)
+  ...
+# Subtest: un argument qui serait coupé ou interprété par le shell est refusé
+ok 4 - un argument qui serait coupé ou interprété par le shell est refusé
+  ---
+  duration_ms: 0.7184
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 3
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 199.2098

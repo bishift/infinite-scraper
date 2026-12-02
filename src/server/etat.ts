@@ -4,7 +4,6 @@
  */
 import fs from 'fs';
 import path from 'path';
-import { execFileSync } from 'child_process';
 import { loadConfig } from '../config.js';
 import { barreDuHaut, cadre } from '../doc/pages.js';
 
@@ -59,15 +58,27 @@ function verifNode(): Verification {
   return { id: 'node', titre: 'Node.js', niveau: 'ok', constat: base };
 }
 
+/** Le lanceur de npm partagé avec start.bat (scripts/npm.js) : il met entre guillemets un chemin à espace. */
+interface OutilNpm {
+  cheminNpm: (dossierNode?: string) => string | null;
+  lancerNpm: (args: string[], options?: object) => { status: number | null; stdout?: string; stderr?: string; error?: Error };
+}
+
 function verifNpm(): Verification {
-  const npm = path.join(path.dirname(process.execPath), process.platform === 'win32' ? 'npm.cmd' : 'npm');
+  let outil: OutilNpm;
   try {
-    const v = execFileSync(fs.existsSync(npm) ? npm : 'npm', ['--version'], { encoding: 'utf8', shell: true, timeout: 15000 }).trim();
-    return { id: 'npm', titre: 'npm', niveau: 'ok', constat: `npm ${v}.` };
-  } catch {
-    return { id: 'npm', titre: 'npm', niveau: 'attention', constat: 'npm introuvable à côté de Node.js : les dépendances ne pourront pas être installées ou mises à jour.',
-      correction: `Réinstaller Node.js ${NODE_RECOMMANDE} LTS (npm est fourni avec).` };
+    // Même chemin relatif depuis dist/server/etat.js et depuis src/server/etat.ts (npm run dev)
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    outil = require('../../scripts/npm.js') as OutilNpm;
+  } catch (e) {
+    return { id: 'npm', titre: 'npm', niveau: 'attention', constat: `scripts/npm.js illisible : ${(e as Error).message}`, correction: 'Récupérer de nouveau le dépôt (git checkout -- scripts).' };
   }
+  const r = outil.lancerNpm(['--version'], { encoding: 'utf8', timeout: 15000 });
+  if (r.status === 0) return { id: 'npm', titre: 'npm', niveau: 'ok', constat: `npm ${String(r.stdout).trim()} (${outil.cheminNpm() ?? 'trouvé dans le PATH'}).` };
+  const sortie = [r.error?.message, String(r.stderr ?? '').trim()].filter(Boolean).join(' ; ') || `code de sortie ${r.status}`;
+  return { id: 'npm', titre: 'npm', niveau: 'attention',
+    constat: `npm ne répond pas (${outil.cheminNpm() ?? 'absent à côté de Node.js et du PATH'}) : les dépendances ne pourront pas être installées ou mises à jour. Réponse obtenue : ${sortie}`,
+    correction: `Réinstaller Node.js ${NODE_RECOMMANDE} LTS (npm est fourni avec).` };
 }
 
 function verifDependances(): Verification {
@@ -108,7 +119,7 @@ function verifChromium(): Verification {
     const exe = chromium.executablePath();
     if (fs.existsSync(exe)) return { id: 'chromium', titre: 'Chromium de Playwright', niveau: 'ok', constat: exe };
     return { id: 'chromium', titre: 'Chromium de Playwright', niveau: 'bloquant', constat: `Navigateur absent (${exe}) : aucune macro ne peut s’exécuter.`,
-      correction: 'Lancer npx playwright install chromium à la racine du dépôt (téléchargement d’environ 150 Mo).' };
+      correction: 'Relancer start.bat (il le télécharge s’il manque), ou lancer npx playwright install chromium à la racine du dépôt (téléchargement d’environ 150 Mo, accès à Internet nécessaire).' };
   } catch (e) {
     return { id: 'chromium', titre: 'Chromium de Playwright', niveau: 'bloquant', constat: `Playwright illisible : ${(e as Error).message}`, correction: 'Réinstaller les dépendances (npm install).' };
   }

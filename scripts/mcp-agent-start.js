@@ -1,12 +1,12 @@
 // Builds the project quietly, then execs the compiled MCP server so stdout carries only JSON-RPC traffic.
-const { execFileSync, spawn } = require('child_process');
+// npm is launched through scripts/npm.js, which finds the npm next to this Node.js and quotes its path
+// (C:\Program Files\nodejs\npm.cmd breaks without quotes when run through cmd.exe).
+const { spawn } = require('child_process');
+const { lancerNpm } = require('./npm.js');
 
-const npmCmd = process.platform === 'win32' ? 'npm.cmd' : 'npm';
-
-try {
-  execFileSync(npmCmd, ['run', 'build'], { stdio: ['ignore', 'ignore', 'inherit'], shell: true });
-} catch (err) {
-  console.error('[mcp-agent-start] build failed:', err.message);
+const build = lancerNpm(['run', 'build'], { stdio: ['ignore', 'ignore', 'inherit'] });
+if (build.status !== 0) {
+  console.error('[mcp-agent-start] build failed:', build.error ? build.error.message : `npm exited with code ${build.status}`);
   process.exit(1);
 }
 

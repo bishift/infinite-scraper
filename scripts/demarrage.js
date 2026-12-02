@@ -1,17 +1,18 @@
 // Démarrage d'Infinite Scrapper, lancé par start.bat avec le Node.js trouvé.
-// Vérifie la version de Node, installe les dépendances et compile si besoin, lance le serveur, ouvre la page d'état.
+// Vérifie la version de Node, installe les dépendances, compile et télécharge le Chromium de Playwright si besoin,
+// lance le serveur, ouvre la page d'état.
 // Écrit en JavaScript simple (sans syntaxe récente) pour pouvoir au moins expliquer le problème sur un Node trop ancien.
 var fs = require('fs');
 var path = require('path');
 var http = require('http');
 var spawn = require('child_process').spawn;
 var spawnSync = require('child_process').spawnSync;
+var outilNpm = require('./npm.js');
 
 var RACINE = path.resolve(__dirname, '..');
 var PORT = 4000;
 var NODE_MINIMUM = 18;
 var AIDE = path.join(RACINE, 'src', 'server', 'public', 'demarrage.html');
-var NPM = path.join(path.dirname(process.execPath), process.platform === 'win32' ? 'npm.cmd' : 'npm');
 
 process.chdir(RACINE);
 
@@ -32,9 +33,10 @@ function arreter(message, ancre) {
 }
 
 function npm(args, etape) {
-  if (!fs.existsSync(NPM)) arreter('npm est introuvable à côté de Node.js (' + path.dirname(process.execPath) + ').', 'dependances');
+  if (!outilNpm.cheminNpm()) arreter('npm est introuvable à côté de Node.js (' + path.dirname(process.execPath) + ').', 'dependances');
   console.log('  ' + etape + ' : npm ' + args.join(' '));
-  var r = spawnSync(NPM, args, { stdio: 'inherit', shell: true });
+  // scripts/npm.js met le chemin de npm entre guillemets : C:\Program Files\nodejs\npm.cmd sans eux échoue
+  var r = outilNpm.lancerNpm(args, { stdio: 'inherit' });
   return r.status === 0;
 }
 
@@ -77,7 +79,17 @@ if (!fs.existsSync(path.join('dist', 'cli.js')) || plusRecent('src', '.ts') > pl
   if (!npm(['run', 'build'], 'Compilation')) arreter('La compilation (npm run build) a échoué.', 'compilation');
 }
 
-// 4. Serveur déjà lancé : ouvrir la page d'état ; sinon le lancer, attendre qu'il réponde, puis l'ouvrir
+// 4. Chromium de Playwright : npm install ne le télécharge pas. S'il manque, il est téléchargé ici ; en cas d'échec
+// (réseau, proxy), le serveur démarre quand même et la page d'état explique le point bloquant et sa correction.
+var chromium = null;
+try { chromium = require('playwright').chromium.executablePath(); } catch (e) { chromium = null; }
+if (chromium && !fs.existsSync(chromium)) {
+  console.log('  Téléchargement du Chromium de Playwright (environ 150 Mo) : npx playwright install chromium');
+  var telechargement = spawnSync(process.execPath, [path.join('node_modules', 'playwright', 'cli.js'), 'install', 'chromium'], { stdio: 'inherit' });
+  if (telechargement.status !== 0) console.log('  Le téléchargement de Chromium a échoué : la page d\'état dit comment le relancer.');
+}
+
+// 5. Serveur déjà lancé : ouvrir la page d'état ; sinon le lancer, attendre qu'il réponde, puis l'ouvrir
 var ADRESSE = 'http://localhost:' + PORT + '/etat';
 repond('/api/macros', function (dejaLance) {
   if (dejaLance) {

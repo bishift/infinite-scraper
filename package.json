@@ -13,7 +13,7 @@
     "start": "node scripts/demarrage.js",
     "serve": "node scripts/demarrage.js",
     "typecheck": "tsc --noEmit",
-    "test": "npm run build && node --test tests/doc.test.js",
+    "test": "npm run build && node --test tests/doc.test.js tests/npm.test.js",
     "mcp:agent": "node scripts/mcp-agent-start.js"
   },
   "keywords": [

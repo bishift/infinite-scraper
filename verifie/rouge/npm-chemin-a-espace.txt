@@ -1,0 +1,88 @@
+# npm-chemin-a-espace : vue échouer sur un défaut planté, le 2026-12-02T10:17:54.559Z
+# témoin sans le défaut : code 0
+# avec le défaut : code 1
+
+## le défaut
+diff --git a/scripts/npm.js b/scripts/npm.js
+--- a/scripts/npm.js
++++ b/scripts/npm.js
+@@ -30,7 +30,7 @@ function ligneNpm(npm, args) {
+   args.forEach(function (a) {
+     if (!a || /[\s"'&|<>^%!;`$()]/.test(a)) throw new Error('Argument de npm refusé (vide, espace ou caractère spécial du shell) : ' + JSON.stringify(a));
+   });
+-  var programme = /[\\/]/.test(npm) ? '"' + npm + '"' : npm;
++  var programme = npm;
+   return [programme].concat(args).join(' ');
+ }
+
+## la sortie
+TAP version 13
+# Subtest: npm se lance depuis un dossier dont le chemin contient une espace
+not ok 1 - npm se lance depuis un dossier dont le chemin contient une espace
+  ---
+  duration_ms: 31.3688
+  location: 'C:\\Users\\huefr\\AppData\\Local\\Temp\\propriete-rouge-fa17810d\\tests\\npm.test.js:21:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    npm n'a pas pu être lancé : 'C:\Users\huefr\AppData\Local\Temp\npm' n'est pas reconnu en tant que commande interne
+    ou externe, un programme ex�cutable ou un fichier de commandes.
+    
+    1 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 1
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (C:\Users\huefr\AppData\Local\Temp\propriete-rouge-fa17810d\tests\npm.test.js:26:10)
+    Test.runInAsyncScope (node:async_hooks:211:14)
+    Test.run (node:internal/test_runner/test:934:25)
+    Test.start (node:internal/test_runner/test:833:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+# Subtest: sans npm à côté de Node.js, cheminNpm le dit (null) au lieu d inventer un chemin
+ok 2 - sans npm à côté de Node.js, cheminNpm le dit (null) au lieu d inventer un chemin
+  ---
+  duration_ms: 2.0338
+  ...
+# Subtest: un seul lanceur de npm : aucun autre fichier de scripts/ ou src/ ne passe par le shell ni ne nomme npm.cmd
+ok 3 - un seul lanceur de npm : aucun autre fichier de scripts/ ou src/ ne passe par le shell ni ne nomme npm.cmd
+  ---
+  duration_ms: 28.1126
+  ...
+# Subtest: un argument qui serait coupé ou interprété par le shell est refusé
+not ok 4 - un argument qui serait coupé ou interprété par le shell est refusé
+  ---
+  duration_ms: 0.9848
+  location: 'C:\\Users\\huefr\\AppData\\Local\\Temp\\propriete-rouge-fa17810d\\tests\\npm.test.js:57:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + 'C:\\Program Files\\nodejs\\npm.cmd run build'
+    - '"C:\\Program Files\\nodejs\\npm.cmd" run build'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: '"C:\\Program Files\\nodejs\\npm.cmd" run build'
+  actual: 'C:\\Program Files\\nodejs\\npm.cmd run build'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (C:\Users\huefr\AppData\Local\Temp\propriete-rouge-fa17810d\tests\npm.test.js:60:10)
+    Test.runInAsyncScope (node:async_hooks:211:14)
+    Test.run (node:internal/test_runner/test:934:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:633:18)
+    Test.postRun (node:internal/test_runner/test:1045:19)
+    Test.run (node:internal/test_runner/test:973:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:633:7)
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 2
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 166.3411

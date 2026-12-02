@@ -37,7 +37,8 @@ enregistrement de macro (`record`, outil MCP `agent_save_macro`) et par `init` (
 * **Node.js 18 au minimum, 22 LTS recommandé** (version de développement et de test), avec npm. `start.bat` le
   trouve même hors du PATH : dossiers d'installation habituels, nvm, version fournie avec IntelliJ.
 * **Chromium de Playwright** : le lanceur appelle `chromium.launch()` sans canal, il faut donc le navigateur
-  téléchargé par Playwright (`npx playwright install chromium`, environ 150 Mo). La page d'état le signale s'il manque.
+  téléchargé par Playwright (`npx playwright install chromium`, environ 150 Mo). `npm install` ne le télécharge pas,
+  mais `start.bat` le fait s'il manque ; la page d'état le signale si ce téléchargement a échoué.
 * Un accès réseau aux applications ciblées. L'authentification repose sur le SSO de la session Windows
   (Kerberos) et/ou sur une session de navigateur sauvegardée (voir [Sessions](#sessions-de-navigateur)).
 
@@ -48,8 +49,13 @@ Cloner le dépôt, puis lancer **`start.bat`** à sa racine. Il :
 1. trouve Node.js et vérifie sa version ;
 2. installe les dépendances (`npm install`) si un paquet manque ou si `package-lock.json` a changé ;
 3. compile (`npm run build`) si `dist/` est absent ou plus ancien que `src/` ;
-4. lance le serveur sur le port 4000, ou constate qu'il tourne déjà ;
-5. ouvre la page **État de l'installation** (`http://localhost:4000/etat`).
+4. télécharge le Chromium de Playwright s'il manque (en cas d'échec, le serveur démarre quand même et la page
+   d'état l'explique) ;
+5. lance le serveur sur le port 4000, ou constate qu'il tourne déjà ;
+6. ouvre la page **État de l'installation** (`http://localhost:4000/etat`).
+
+npm est lancé depuis le dossier du Node.js trouvé, par `scripts/npm.js`, qui met son chemin entre guillemets :
+l'installation standard de Node.js (`C:\Program Files\nodejs`) contient une espace, que `cmd.exe` couperait sinon.
 
 La page d'état vérifie Node.js, npm, les dépendances, la compilation, le Chromium de Playwright, `config.json`, les
 macros, la session de navigateur, l'accès à AI et la synchronisation des macros copiées dans DB Reader. Chaque
@@ -85,7 +91,8 @@ node dist/cli.js init --url https://prestast-mdg.ra1.intra.groupama.fr/mdg-web/
 |--------|----------|------|
 | `build` | `tsc` (+ `postbuild`) | Compile vers `dist/` et copie les scripts injectés. |
 | `dev` | `ts-node src/cli.ts` | CLI sans compilation : `npm run dev -- run <macro> --param k=v`. |
-| `start`, `serve` | `node scripts/demarrage.js` | Comme `start.bat` : installe et compile si besoin, lance le serveur, ouvre la page d'état. |
+| `start`, `serve` | `node scripts/demarrage.js` | Comme `start.bat` : installe, compile et télécharge Chromium si besoin, lance le serveur, ouvre la page d'état. |
+| `test` | `npm run build && node --test …` | Compile, puis lance les tests de `tests/` (documentation, page d'état, appel de npm). |
 | `typecheck` | `tsc --noEmit` | Vérification de types seule. |
 | `mcp:agent` | `node scripts/mcp-agent-start.js` | Compile puis lance le serveur MCP sur stdio (voir [Serveur MCP](#serveur-mcp)). |
 
