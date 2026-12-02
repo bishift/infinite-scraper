@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="fr">
+<head><meta charset="utf-8"><title>Chargement infini</title>
+<style>.element { height: 120px; border: 1px solid #888; margin: 4px; }</style>
+</head>
+<body>
+  <!-- Ajoute dix éléments chaque fois que le bas de la liste approche de la zone visible (IntersectionObserver). -->
+  <div id="liste"></div>
+  <div id="bas" style="height: 10px"></div>
+  <script>
+    let n = 0;
+    function ajoute() {
+      const liste = document.getElementById('liste');
+      for (let i = 0; i < 10; i++) {
+        const d = document.createElement('div');
+        d.className = 'element';
+        d.textContent = 'Élément ' + (++n);
+        liste.appendChild(d);
+      }
+    }
+    ajoute();
+    new IntersectionObserver((entrees) => { if (entrees.some((e) => e.isIntersecting)) ajoute(); }, { rootMargin: '200px' })
+      .observe(document.getElementById('bas'));
+  </script>
+</body>
+</html>

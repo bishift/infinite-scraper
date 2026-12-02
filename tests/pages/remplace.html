@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="fr">
+<head><meta charset="utf-8"><title>Champ remplacé</title></head>
+<body>
+  <!-- Imitation de la recherche de Wikipédia : le champ d'origine est remplacé par un autre dès la première saisie. -->
+  <div id="boite"><input id="recherche" placeholder="Rechercher"></div>
+  <p id="envoye"></p>
+  <script>
+    function brancheNouveau(valeur) {
+      const nouveau = document.createElement('input');
+      nouveau.className = 'recherche-active';
+      nouveau.value = valeur;
+      nouveau.addEventListener('keydown', (e) => { if (e.key === 'Enter') document.getElementById('envoye').textContent = 'envoyé : ' + nouveau.value; });
+      document.getElementById('boite').replaceChildren(nouveau);
+      nouveau.focus();
+      nouveau.setSelectionRange(valeur.length, valeur.length);
+    }
+    document.getElementById('recherche').addEventListener('input', (e) => brancheNouveau(e.target.value), { once: true });
+  </script>
+</body>
+</html>

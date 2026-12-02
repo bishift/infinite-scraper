@@ -39,6 +39,14 @@ test('deux agent_open simultanés ne lancent qu un navigateur', (t) => avecClien
   assert.strictEqual(pilote.session.lancements, 1);
 }));
 
+// La file range déjà deux agent_open l'un après l'autre ; la promesse d'ouverture partagée doit tenir aussi sans elle
+// (une lecture hors file, un futur outil) : la session est appelée directement, deux fois en même temps.
+test('deux ouvertures simultanées de la session, sans la file (comme deux agent_open), ne lancent qu un navigateur', (t) => avecClient(t, async ({ pilote }) => {
+  const [a, b] = await Promise.all([pilote.session.ouvre(SESSION), pilote.session.ouvre(SESSION)]);
+  assert.strictEqual(a.navigateur, b.navigateur);
+  assert.strictEqual(pilote.session.lancements, 1);
+}));
+
 test('deux actions envoyées ensemble s exécutent dans l ordre d arrivée, sans chevauchement', (t) => avecClient(t, async ({ appelle, pilote }) => {
   await appelle('agent_open', { url: pages.url('/simple.html'), sessionName: SESSION });
   pilote.file.journal.length = 0;

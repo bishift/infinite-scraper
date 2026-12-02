@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="fr">
+<head><meta charset="utf-8"><title>Liens et dialogues</title></head>
+<body>
+  <a id="blank" href="/simple.html?blank" target="_blank">Nouvel onglet</a>
+  <button id="popup" onclick="window.open('/simple.html?popup')">Fenêtre surgissante</button>
+  <a id="interne" href="/simple.html?interne">Lien interne</a>
+  <button id="alerte" onclick="alert('Attention'); document.getElementById('r').textContent = 'après alerte'">Alerte</button>
+  <button id="confirme" onclick="document.getElementById('r').textContent = confirm('Continuer ?') ? 'oui' : 'non'">Confirmer</button>
+  <a id="telecharge" href="/fichier.txt" download="fichier.txt">Télécharger</a>
+  <p id="r"></p>
+</body>
+</html>

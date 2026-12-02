@@ -1,0 +1,100 @@
+# reseaux-sains : vue échouer sur un défaut planté, le 2026-12-02T13:24:48.205Z
+# témoin sans le défaut : code 0
+# avec le défaut : code 1
+
+## le défaut
+diff --git a/reseaux/session.json b/reseaux/session.json
+index 1447fcf..6191025 100644
+--- a/reseaux/session.json
++++ b/reseaux/session.json
+@@ -14,6 +14,7 @@
+    "detail": ["l'humain a fermé la fenêtre ou le navigateur s'est arrêté", "l'appel suivant le dit ; agent_open relance un navigateur"]},
+   {"id": "en_fermeture", "nom": "la session se ferme", "jeton": 0,
+    "detail": ["les cookies sont enregistrés dans sessions/<nom>.json, puis le navigateur se ferme"]},
++  {"id": "nulle_part", "nom": "place sans sortie", "jeton": 0},
+   {"id": "aucun_appel_en_attente", "nom": "aucun appel n'attend l'ouverture", "jeton": 1,
+    "detail": ["place complémentaire : un seul appel en attente est représenté, la file (file.json) range les suivants"]},
+   {"id": "appel_attend", "nom": "un appel attend la fin de l'ouverture", "jeton": 0,
+@@ -36,6 +37,7 @@
+    "depuis_chacune": ["ouverte", "en_action"]},
+   {"id": "fermer", "nom": "agent_close, fin de l'entrée standard, SIGTERM ou SIGINT", "detail": "client_parti et agent_close mènent au même endroit ; une action en cours est interrompue",
+    "depuis_chacune": ["ouverte", "en_action"]},
++  {"id": "egarer", "nom": "défaut planté : une transition qui mène à une place sans sortie"},
+   {"id": "oublier", "nom": "agent_close sur une session perdue", "detail": "rien à fermer : retour à « aucune session »"},
+   {"id": "fermeture_finie", "nom": "le navigateur est fermé", "detail": "cookies enregistrés ; retour à « aucune session »"}
+  ],
+@@ -54,6 +56,7 @@
+   ["en_action", "echec_action"], ["echec_action", "ouverte"],
+   ["deconnexion", "perdue"],
+   ["fermer", "en_fermeture"],
++  ["ouverte", "egarer"], ["egarer", "nulle_part"],
+   ["perdue", "oublier"], ["oublier", "absente"],
+   ["en_fermeture", "fermeture_finie"], ["fermeture_finie", "absente"]
+  ],
+
+## la sortie
+TAP version 13
+# Subtest: le dossier reseaux/ contient au moins les réseaux de la session et de la file
+ok 1 - le dossier reseaux/ contient au moins les réseaux de la session et de la file
+  ---
+  duration_ms: 1.4462
+  ...
+# Subtest: réseau file.json : aucun défaut de forme ni de comportement
+ok 2 - réseau file.json : aucun défaut de forme ni de comportement
+  ---
+  duration_ms: 128.0675
+  ...
+# Subtest: réseau session.json : aucun défaut de forme ni de comportement
+not ok 3 - réseau session.json : aucun défaut de forme ni de comportement
+  ---
+  duration_ms: 152.9774
+  location: 'C:\\Users\\huefr\\AppData\\Local\\Temp\\propriete-rouge-73feb149\\tests\\reseaux.test.js:17:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    ✓ raccourcis dépliés : « le navigateur se déconnecte ou le dernier onglet est fermé » depuis chacune de 2 places, « agent_close, fin de l'entrée standard, SIGTERM ou SIGINT » depuis chacune de 2 places ; 17 transitions écrites, 19 dans le réseau plat vérifié ci-dessous
+    ✓ forme : 9 places, 19 transitions, 50 arcs, chacun d'une place à une transition ou l'inverse
+      14 marquages atteignables depuis : aucune session + aucun appel n'attend l'ouverture
+        · aucune session + aucun appel n'attend l'ouverture
+        · la session s'ouvre + aucun appel n'attend l'ouverture
+        · la session s'ouvre + un appel attend la fin de l'ouverture
+        · session ouverte, au repos + aucun appel n'attend l'ouverture
+        · session ouverte, au repos + un appel attend la fin de l'ouverture
+        · une action s'exécute + aucun appel n'attend l'ouverture
+        · session perdue + aucun appel n'attend l'ouverture
+        · la session se ferme + aucun appel n'attend l'ouverture
+        · place sans sortie + aucun appel n'attend l'ouverture
+        · une action s'exécute + un appel attend la fin de l'ouverture
+        · session perdue + un appel attend la fin de l'ouverture
+        · la session se ferme + un appel attend la fin de l'ouverture
+        · place sans sortie + un appel attend la fin de l'ouverture
+        · aucune session + un appel attend la fin de l'ouverture
+    ✗ comportement :
+      impasses (plus rien ne se passe) : place sans sortie + aucun appel n'attend l'ouverture | place sans sortie + un appel attend la fin de l'ouverture
+      places sans sortie : place sans sortie
+    
+    
+    1 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 1
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (C:\Users\huefr\AppData\Local\Temp\propriete-rouge-73feb149\tests\reseaux.test.js:19:12)
+    Test.runInAsyncScope (node:async_hooks:211:14)
+    Test.run (node:internal/test_runner/test:934:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:633:18)
+    Test.postRun (node:internal/test_runner/test:1045:19)
+    Test.run (node:internal/test_runner/test:973:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:633:7)
+  ...
+1..3
+# tests 3
+# suites 0
+# pass 2
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 468.7882

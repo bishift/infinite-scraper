@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="fr">
+<head><meta charset="utf-8"><title>Attribut et propriété</title></head>
+<body>
+  <a id="lien" href="/relatif">Lien relatif</a>
+  <input id="champ" value="initiale">
+  <input type="file" id="fichier">
+  <p id="nom-fichier"></p>
+  <script>
+    document.getElementById('fichier').addEventListener('change', (e) => { document.getElementById('nom-fichier').textContent = e.target.files[0]?.name || ''; });
+  </script>
+</body>
+</html>

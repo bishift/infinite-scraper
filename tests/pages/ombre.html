@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="fr">
+<head><meta charset="utf-8"><title>Ombres et cadre</title>
+<style>
+  closed-post { display: block; width: 200px; height: 60px; }
+  iframe { width: 400px; height: 120px; }
+</style>
+</head>
+<body>
+  <h1>Ombres et cadre</h1>
+  <my-post></my-post>
+  <closed-post id="ferme"></closed-post>
+  <iframe id="cadre" name="cadre" src="/cadre.html"></iframe>
+  <p id="journal"></p>
+  <script>
+    const journal = (m) => { document.getElementById('journal').textContent += m + ';'; };
+    customElements.define('my-post', class extends HTMLElement {
+      constructor() {
+        super();
+        const r = this.attachShadow({ mode: 'open' });
+        r.innerHTML = '<div class="corps"><button id="ouvert" aria-label="Voter pour">Voter</button><img alt="photo" src="/image.png"></div>';
+        r.getElementById('ouvert').addEventListener('click', () => journal('ouvert'));
+      }
+    });
+    customElements.define('closed-post', class extends HTMLElement {
+      constructor() {
+        super();
+        const r = this.attachShadow({ mode: 'closed' });
+        r.innerHTML = '<button style="width:200px;height:60px">Secret</button>';
+        r.querySelector('button').addEventListener('click', () => journal('ferme'));
+      }
+    });
+  </script>
+</body>
+</html>
