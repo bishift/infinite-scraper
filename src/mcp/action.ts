@@ -61,6 +61,29 @@ export interface ResultatAction {
 export const DELAI_NAVIGATION_MS = 10000;
 
 /**
+ * Posée dans la page avant chaque geste : remet à zéro le compte des ouvertures d'onglet que la page demande
+ * (window.open, clic sur un lien dont la cible n'est pas le cadre courant), et installe une fois les écoutes qui le
+ * tiennent.
+ */
+const ECOUTE_OUVERTURES = () => {
+  const w = window as unknown as { __aisOuvertures: number; __aisEcoute?: boolean };
+  w.__aisOuvertures = 0;
+  if (w.__aisEcoute) return;
+  w.__aisEcoute = true;
+  const ouvre = window.open;
+  window.open = function (this: Window, ...a: Parameters<typeof window.open>) { w.__aisOuvertures++; return ouvre.apply(this, a); };
+  // Compté à la capture, décompté à la fin de la propagation si un gestionnaire de la page a empêché l'ouverture :
+  // les deux écoutes s'exécutent pendant la distribution du clic, donc avant que le geste rende la main.
+  const comptes = new WeakSet<Event>();
+  document.addEventListener('click', (e) => {
+    const lien = (e.target as Element | null)?.closest?.('a[href][target]');
+    const cible = lien?.getAttribute('target')?.toLowerCase();
+    if (lien && cible && !['_self', '_parent', '_top'].includes(cible)) { w.__aisOuvertures++; comptes.add(e); }
+  }, true);
+  window.addEventListener('click', (e) => { if (comptes.has(e) && e.defaultPrevented) w.__aisOuvertures--; });
+};
+
+/**
  * Exécute un geste sur l'onglet piloté et rend l'état qui en résulte. `geste` rend des champs à ajouter au résultat
  * (dont `cible`).
  */
@@ -77,7 +100,15 @@ export async function agit(page: Page, observateur: Observateur, geste: () => Pr
   context.on('page', surOnglet);
   let extra: Record<string, unknown> | void;
   try {
+    await page.evaluate(ECOUTE_OUVERTURES).catch(() => undefined);
     extra = await geste();
+    // Un clic rend la main avant que Chromium annonce l'onglet qu'il ouvre : la page a compté chaque ouverture
+    // demandée (window.open, lien à target), et l'on attend l'événement de chacune, jamais un délai à l'aveugle.
+    const demandees = navigation || page.isClosed() ? 0 : await page.evaluate(() => (window as unknown as { __aisOuvertures?: number }).__aisOuvertures ?? 0).catch(() => 0);
+    while (nouveaux.length < demandees) {
+      const venu = await context.waitForEvent('page', { timeout: DELAI_NAVIGATION_MS }).then(() => true, () => false);
+      if (!venu) break;
+    }
   } finally {
     page.off('framenavigated', surNavigation);
     context.off('page', surOnglet);

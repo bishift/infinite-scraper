@@ -281,6 +281,11 @@ async function defile(page: Page, pilote: Pilote, args: Record<string, any>): Pr
       return document.querySelectorAll(sel).length >= cible || (!!s && s.scrollHeight !== h);
     }, { sel: args.untilSelector, cible: depart + voulu, h: hauteur, cont: conteneur ? args.selector ?? null : null }, { timeout: Math.min(reste, 4000) }).then(() => true, () => false);
     if (!venu) { finAtteinte = true; break; }
+    // Deux images dessinées avant le pas suivant : un observateur d'intersection de la page doit voir le bas de la
+    // liste sortir de la zone visible, sinon le prochain défilement ne lui fait franchir aucun seuil et la liste
+    // cesse de grandir. L'attente porte sur un événement (l'image dessinée), pas sur un délai.
+    // Un onglet caché ne dessine rien : il n'y a alors pas d'image à attendre.
+    await page.evaluate(() => new Promise<void>((r) => { if (document.hidden) r(); else requestAnimationFrame(() => requestAnimationFrame(() => r())); })).catch(() => undefined);
   }
   const total = await compte();
   return { ajoutes: total - depart, total, finAtteinte, ...(conteneur ? { cible: conteneur.cible } : {}) };

@@ -13,3 +13,6 @@ data/pages/
 
 # Envoi sur GitHub (02/12/2026) : essais hors projet
 archive/hors-projet/
+
+# Arbres de travail des agents et reglages locaux de Claude Code
+.claude/

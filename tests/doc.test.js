@@ -10,7 +10,7 @@ const pages = require('../dist/doc/pages.js');
 const etat = require('../dist/server/etat.js');
 
 const SLUGS = registre.toutes().map((p) => p.slug);
-const EXCLUS = new Set(['node_modules', 'dist', 'output', 'tmp', 'sessions', '.git', 'data']);
+const EXCLUS = new Set(['node_modules', 'dist', 'output', 'tmp', 'sessions', '.git', '.claude', 'data']);
 
 function documentsMarkdown(dossier = '.', out = []) {
   for (const e of fs.readdirSync(dossier, { withFileTypes: true })) {

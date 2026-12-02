@@ -1,3 +1,5 @@
+# Fins de ligne LF dans chaque arbre : l empreinte du registre verifie/ porte sur les octets, et autocrlf les variait
+* text=auto eol=lf
 # Script Windows : fins de ligne CRLF (cmd lit mal un .bat en LF)
 *.bat text eol=crlf
 # Bibliothèques front copiées à l identique : aucune conversion
