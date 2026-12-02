@@ -43,10 +43,13 @@ export const CADRES_CAPTCHA: [RegExp, string][] = [
   [/geo\.captcha-delivery|perimeterx|px-cloud\.net|px-captcha/i, 'PerimeterX'],
 ];
 
+/** Le cadre d'ancrage d'un reCAPTCHA invisible (aucun défi tant que son cadre bframe n'est pas là). */
+const CAPTCHA_INVISIBLE = /recaptcha\/(enterprise\/)?anchor\?[^#]*\bsize=invisible\b/i;
+
 /** Les marqueurs de CAPTCHA dans la page, avec leur fournisseur. */
 export const MARQUEURS_CAPTCHA: [string, string][] = [
   ['.g-recaptcha', 'reCAPTCHA'],
-  ['iframe[src*="recaptcha"]', 'reCAPTCHA'],
+  ['iframe[src*="recaptcha"]:not([src*="size=invisible"])', 'reCAPTCHA'],
   ['.h-captcha', 'hCaptcha'],
   ['iframe[src*="hcaptcha"]', 'hCaptcha'],
   ['.cf-turnstile', 'Cloudflare Turnstile'],
@@ -79,6 +82,9 @@ const TEXTES_CAPTCHA = /prove your humanity|vérifiez que vous êtes (un )?humai
 export function classe(r: Releve): Obstacle | null {
   const base = { url: r.url };
   for (const u of r.cadres) {
+    // Le cadre d'ancrage d'un reCAPTCHA invisible veille sur des pages ordinaires sans rien demander à l'humain : ce
+    // n'est pas un obstacle. Quand il pose un défi, son cadre « bframe » paraît, et c'est lui qui est nommé.
+    if (CAPTCHA_INVISIBLE.test(u)) continue;
     for (const [re, nom] of CADRES_CAPTCHA) if (re.test(u)) return { ...base, sorte: 'captcha', fournisseur: nom, indice: `cadre ${u}` };
   }
   for (const m of r.marqueurs) {

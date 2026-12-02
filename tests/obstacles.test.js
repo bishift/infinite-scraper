@@ -33,6 +33,9 @@ const CAS = [
   ['bannière sans fournisseur connu', { cookies: { fournisseur: null, refus: 'text=Tout refuser' } }, 'cookies', null],
   ['page de connexion', { motDePasse: true }, 'connexion', null],
   ['page ordinaire', {}, null, null],
+  // Relevé réel d'un article Reddit le 2 décembre 2026, après le défi : un reCAPTCHA invisible veille sans rien demander.
+  ['reCAPTCHA invisible sur une page ordinaire', { cadres: ['https://www.google.com/recaptcha/enterprise/anchor?ar=1&k=x&size=invisible&cb=y'] }, null, null],
+  ['reCAPTCHA invisible, mais défi ouvert (bframe)', { cadres: ['https://www.google.com/recaptcha/enterprise/anchor?k=x&size=invisible', 'https://www.google.com/recaptcha/enterprise/bframe?k=x'] }, 'captcha', 'reCAPTCHA'],
   ['page ordinaire en 200 avec le mot captcha dans une URL de lien', { extrait: 'Article sur les captchas' }, null, null],
 ];
 
