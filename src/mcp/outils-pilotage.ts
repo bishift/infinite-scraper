@@ -12,6 +12,7 @@ import { Pilote } from './pilote.js';
 import { trouve, cadres, Cible, nomDeCadre, DELAI_CIBLE_MS } from './cible.js';
 import { agit, PolitiqueDialogue } from './action.js';
 import { instantane } from './instantane.js';
+import { STYLE_CAPTURE, interceptePar } from './barre.js';
 import { avecSignal } from './file.js';
 import { ErreurOutil } from './erreurs.js';
 
@@ -66,6 +67,16 @@ export const OUTILS_PILOTAGE: Tool[] = [
     name: 'agent_pick_element',
     description: "Demande à l'humain de cliquer sur un élément de la page et rend ses informations (sélecteur, libellé, colonne de tableau…). Attend son clic au plus timeoutMs (défaut 50000, sous le délai de 60 s des clients ; la progression est envoyée).",
     inputSchema: { type: 'object', properties: { prompt: { type: 'string', description: "Message affiché à l'humain" }, timeoutMs: { type: 'number', description: 'Délai max en ms (défaut 50000)' } } },
+  },
+  {
+    name: 'agent_wait_for_user',
+    description: "Demande une action à l'humain qui regarde la fenêtre (se connecter, double authentification, CAPTCHA…) : le message s'affiche dans la barre de contrôle avec les boutons « Terminé » et « Abandonner », et l'outil attend l'un des deux, au plus timeoutMs (défaut 50000, sous le délai de 60 s des clients ; la progression est envoyée). Rend { termine } ou { abandonne }, ou { enAttente } si le délai expire (rappeler l'outil pour attendre encore).",
+    inputSchema: { type: 'object', properties: { message: { type: 'string', description: 'Ce que l\'humain doit faire, en une phrase' }, timeoutMs: { type: 'number' } }, required: ['message'] },
+  },
+  {
+    name: 'agent_bar',
+    description: "Masque (visible: false) ou réaffiche (visible: true) la barre de contrôle qui montre à l'humain que la page est pilotée et l'action en cours. À n'utiliser QUE sur demande expresse de l'humain : la barre est affichée par défaut, une poignée reste visible quand elle est masquée, et chaque action rappelle barre: \"masquee\" tant qu'elle l'est. Les captures ne la montrent jamais.",
+    inputSchema: { type: 'object', properties: { visible: { type: 'boolean' } }, required: ['visible'] },
   },
   {
     name: 'agent_click',
@@ -197,6 +208,26 @@ async function evalDansTousLesCadres(page: Page, fn: (arg: string | null) => unk
   return r.filter(Boolean).length;
 }
 
+/**
+ * Vérifie que le sélecteur d'un élément désigné le retrouve seul dans son cadre ; sinon, choisit parmi les éléments
+ * qui correspondent celui qui contient le point cliqué et ajoute >> nth=k.
+ */
+async function rendsUnique(page: Page, r: Record<string, any>): Promise<Record<string, unknown>> {
+  const frame = (r.frameUrl && page.frames().find((f) => f.url() === r.frameUrl)) || page.mainFrame();
+  const loc = frame.locator(r.selector);
+  const n = await loc.count().catch(() => 0);
+  if (n === 1) return { unique: true };
+  if (n > 1 && r.clic) {
+    for (let k = 0; k < n; k++) {
+      const b = await loc.nth(k).boundingBox().catch(() => null);
+      if (b && r.clic.x >= b.x && r.clic.x <= b.x + b.width && r.clic.y >= b.y && r.clic.y <= b.y + b.height) {
+        return { selector: `${r.selector} >> nth=${k}`, selecteurSansRang: r.selector, unique: true, correspondances: n };
+      }
+    }
+  }
+  return { unique: false, correspondances: n, note: n === 0 ? 'Le sélecteur ne retrouve pas l\'élément (ombre fermée ?) : utiliser les coordonnées du clic (agent_click x, y).' : 'Plusieurs éléments correspondent et aucun ne contient le point cliqué.' };
+}
+
 // ── Le défilement ─────────────────────────────────────────────────────────────────────────────────────────────────
 async function defile(page: Page, pilote: Pilote, args: Record<string, any>): Promise<Record<string, unknown>> {
   const timeout = args.timeoutMs ?? 30000;
@@ -246,9 +277,11 @@ async function defile(page: Page, pilote: Pilote, args: Record<string, any>): Pr
 export async function executePilotage(pilote: Pilote, nom: string, args: Record<string, any>, signal?: AbortSignal): Promise<ToolResult> {
   const session = pilote.session;
   const page = () => session.page();
+  // Tant que la barre est masquée, chaque action le rappelle (la barre est affichée par défaut).
+  const etatBarre = () => (pilote.barre.masquee ? { barre: 'masquee' } : {});
   const action = async (geste: (p: Page) => Promise<Record<string, unknown> | void>) => {
     const p = await page();
-    return textResult(await agit(p, pilote.observateur, () => geste(p), session.prendsAvis()));
+    return textResult({ ...(await agit(p, pilote.observateur, () => geste(p), session.prendsAvis())), ...etatBarre() });
   };
   const delai = (args.timeoutMs as number | undefined) ?? DELAI_GESTE_MS;
 
@@ -258,7 +291,7 @@ export async function executePilotage(pilote: Pilote, nom: string, args: Record<
       const p = await page();
       const r = await agit(p, pilote.observateur, async () => { await p.goto(args.url, { waitUntil: 'domcontentloaded', timeout: 30000 }); });
       return textResult({
-        ...r, session: session.nom,
+        ...r, session: session.nom, ...etatBarre(),
         ...(nomIgnore ? { avertissement: `Une session est déjà ouverte sous le nom « ${session.nom} » : le nom « ${nomIgnore} » est ignoré. agent_close puis agent_open pour changer de session.` } : {}),
       });
     }
@@ -313,15 +346,51 @@ export async function executePilotage(pilote: Pilote, nom: string, args: Record<
         pilote.pendingPick = null;
         throw new ErreurOutil('Le script de désignation n\'est présent dans aucun cadre (page en cours de chargement ?).', { cadres: p.frames().map((f) => f.url()) });
       }
+      // reseaux/designation.json : cinq fins (clic, annuler dans la barre, annulation du client, délai, navigation),
+      // toutes suivies du même désarmement.
+      pilote.barre.passe('designation', args.prompt || 'Cliquer sur un élément de la page pour le désigner');
       let minuteur: NodeJS.Timeout | undefined;
+      let surGeste: ((g: string) => void) | undefined;
+      let surNavigation: ((f: unknown) => void) | undefined;
       const delaiAtteint = new Promise<unknown>((r) => { minuteur = setTimeout(() => r({ timedOut: true }), timeoutMs); });
+      const annule = new Promise<unknown>((r) => { surGeste = (g) => { if (g === 'annule_designation') r({ cancelled: true, par: 'barre' }); }; pilote.barre.on('geste', surGeste); });
+      const navigue = new Promise<unknown>((r) => { surNavigation = (f) => { if (f === p.mainFrame()) r({ cancelled: true, navigated: true, url: p.url() }); }; p.on('framenavigated', surNavigation); });
       try {
-        const r = await avecSignal(Promise.race([resultat, delaiAtteint]), signal);
-        return textResult({ armedFrames: armes, ...(r as object) });
+        const r = (await avecSignal(Promise.race([resultat, delaiAtteint, annule, navigue]), signal)) as Record<string, any>;
+        if (r && typeof r.selector === 'string' && !r.cancelled) Object.assign(r, await rendsUnique(p, r));
+        return textResult({ armedFrames: armes, ...r });
       } finally {
         clearTimeout(minuteur);
+        if (surGeste) pilote.barre.off('geste', surGeste);
+        if (surNavigation) p.off('framenavigated', surNavigation);
         pilote.pendingPick = null;
         await evalDansTousLesCadres(p, () => (window as any).__agentDisarmPicker__?.(), null);
+      }
+    }
+
+    case 'agent_bar': {
+      pilote.barre.montre(args.visible !== false);
+      return textResult({ ok: true, barre: pilote.barre.masquee ? 'masquee' : 'affichee', note: pilote.barre.masquee ? 'Une poignée reste en haut de la page pour la réafficher ; agent_bar visible: true la réaffiche aussi.' : undefined });
+    }
+
+    case 'agent_wait_for_user': {
+      await page();
+      const timeoutMs = args.timeoutMs ?? 50000;
+      pilote.barre.passe('attente', String(args.message || 'Action humaine attendue'));
+      let minuteur: NodeJS.Timeout | undefined;
+      let surGeste: ((g: string) => void) | undefined;
+      const geste = new Promise<Record<string, unknown>>((r) => {
+        surGeste = (g) => { if (g === 'termine') r({ termine: true }); else if (g === 'abandonne') r({ abandonne: true }); };
+        pilote.barre.on('geste', surGeste);
+      });
+      const delaiAtteint = new Promise<Record<string, unknown>>((r) => { minuteur = setTimeout(() => r({ enAttente: true, note: `Aucune réponse en ${timeoutMs} ms : rappeler agent_wait_for_user pour continuer d'attendre.` }), timeoutMs); });
+      try {
+        const r = await avecSignal(Promise.race([geste, delaiAtteint]), signal);
+        const p = await page();
+        return textResult({ ok: true, ...r, url: p.url(), titre: await p.title().catch(() => '') });
+      } finally {
+        clearTimeout(minuteur);
+        if (surGeste) pilote.barre.off('geste', surGeste);
       }
     }
 
@@ -331,7 +400,16 @@ export async function executePilotage(pilote: Pilote, nom: string, args: Record<
       }
       return action(async (p) => {
         const c = await vise(pilote, p, args);
-        await c.locator.click({ timeout: delai, button: args.button, clickCount: args.clickCount });
+        const clique = () => c.locator.click({ timeout: delai, button: args.button, clickCount: args.clickCount });
+        try {
+          await clique();
+        } catch (e) {
+          // ecartee_pour_clic (reseaux/barre.json) : un bouton de la barre recouvre la cible ; la barre s'efface le
+          // temps d'un second essai, puis revient à la fin de ce geste.
+          if (!interceptePar(e)) throw e;
+          await pilote.barre.ecarte(p, clique);
+          return { cible: c.cible, barreEcartee: true };
+        }
         return { cible: c.cible };
       });
     }
@@ -457,9 +535,9 @@ export async function executePilotage(pilote: Pilote, nom: string, args: Record<
       if (aUneCible(args)) {
         const c = await vise(pilote, p, args);
         cible = c.cible;
-        image = await c.locator.screenshot({ path: fichier, timeout: delai });
+        image = await c.locator.screenshot({ path: fichier, timeout: delai, style: STYLE_CAPTURE });
       } else {
-        image = await p.screenshot({ path: fichier, fullPage: args.fullPage === true });
+        image = await p.screenshot({ path: fichier, fullPage: args.fullPage === true, style: STYLE_CAPTURE });
       }
       return {
         content: [

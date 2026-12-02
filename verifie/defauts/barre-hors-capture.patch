@@ -1,0 +1,13 @@
+diff --git a/src/mcp/outils-pilotage.ts b/src/mcp/outils-pilotage.ts
+index 55cf881..a21c4cc 100644
+--- a/src/mcp/outils-pilotage.ts
++++ b/src/mcp/outils-pilotage.ts
+@@ -537,7 +537,7 @@ export async function executePilotage(pilote: Pilote, nom: string, args: Record<
+         cible = c.cible;
+         image = await c.locator.screenshot({ path: fichier, timeout: delai, style: STYLE_CAPTURE });
+       } else {
+-        image = await p.screenshot({ path: fichier, fullPage: args.fullPage === true, style: STYLE_CAPTURE });
++        image = await p.screenshot({ path: fichier, fullPage: args.fullPage === true });
+       }
+       return {
+         content: [

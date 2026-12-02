@@ -1,0 +1,14 @@
+diff --git a/src/mcp/barre.ts b/src/mcp/barre.ts
+index 0002d58..a692c97 100644
+--- a/src/mcp/barre.ts
++++ b/src/mcp/barre.ts
+@@ -39,7 +39,8 @@ export class Barre extends EventEmitter {
+     this.pagePilotee = pagePilotee;
+     await context.exposeBinding('__aisEtatBarre__', (source) => this.etatPour(source.page));
+     await context.exposeBinding('__aisGesteBarre__', (_source, geste: GesteBarre) => this.geste(geste));
+-    await context.addInitScript(SCRIPT);
++    for (const p of context.pages()) await p.evaluate(SCRIPT).catch(() => undefined);
++    context.on('page', (p) => { p.evaluate(SCRIPT).catch(() => undefined); });
+   }
+ 
+   etatPour(page: Page | null): EtatBarre {

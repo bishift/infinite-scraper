@@ -1,0 +1,22 @@
+diff --git a/src/mcp/barre-script.js b/src/mcp/barre-script.js
+index 0f7a469..3faf2cf 100644
+--- a/src/mcp/barre-script.js
++++ b/src/mcp/barre-script.js
+@@ -15,7 +15,7 @@
+   var hote = document.createElement('ais-barre');
+   hote.id = 'ais-barre-hote';
+   hote.setAttribute('style', 'all: initial; position: fixed; top: 0; left: 50%; transform: translateX(-50%); z-index: 2147483647; pointer-events: none; display: block;');
+-  var racine = hote.attachShadow({ mode: 'closed' });
++  var racine = hote.attachShadow({ mode: 'open' });
+   racine.innerHTML = [
+     '<style>',
+     ':host { all: initial; }',
+@@ -90,7 +90,7 @@
+   }
+ 
+   function accroche() {
+-    var html = document.documentElement;
++    var html = document.body;
+     if (!html) return false;
+     if (hote.parentNode !== html) html.appendChild(hote);
+     return true;

@@ -1,0 +1,5 @@
+{
+  "fichier": "src/mcp/outils-pilotage.ts",
+  "remplacements": [["        image = await p.screenshot({ path: fichier, fullPage: args.fullPage === true, style: STYLE_CAPTURE });", "        image = await p.screenshot({ path: fichier, fullPage: args.fullPage === true });"]],
+  "patch": "verifie/defauts/barre-hors-capture.patch"
+}

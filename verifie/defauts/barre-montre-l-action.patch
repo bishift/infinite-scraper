@@ -1,0 +1,12 @@
+diff --git a/src/mcp/pilote.ts b/src/mcp/pilote.ts
+index 45c8f6c..ee1f7df 100644
+--- a/src/mcp/pilote.ts
++++ b/src/mcp/pilote.ts
+@@ -38,7 +38,6 @@ export class Pilote {
+     });
+     // La barre suit les événements de la file : début et fin (ou échec) de chaque action, nombre d'appels en attente.
+     // Aucun délai : le mode « action » ne sort que sur l'événement de fin.
+-    this.file.on('debut', (e: EvenementFile) => this.barre.passe('action', e.libelle ?? e.nom, e.enAttente));
+     this.file.on('fin', (e: EvenementFile) => {
+       if (e.ok) this.barre.passe('repos', TEXTE_REPOS, e.enAttente);
+       else this.barre.passe('echec', `Échec de ${e.nom} : ${sansAnsi(e.erreur ?? '').split('\n')[0].slice(0, 160)}`, e.enAttente);

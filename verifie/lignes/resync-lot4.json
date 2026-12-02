@@ -1,0 +1,9 @@
+{
+  "navigateurs-hors-appdata": "Lot 4 : agentServer.ts ne change que par le libelle passe a la file ; l'import de navigateurs reste le premier.",
+  "session-une-ouverture": "Lot 4 : agentServer.ts passe un libelle a file.execute ; l'ouverture et HORS_FILE sont inchanges.",
+  "file-ordre-arrivee": "Lot 4 : file.ts ajoute le libelle et le resultat (ok, erreur) aux evenements debut et fin, sans changer l'ordre ni le moment ou la main est rendue ; agentServer.ts passe le libelle.",
+  "reseaux-sains": "Lot 4 : reseaux/barre.json et reseaux/designation.json ajoutes, verifies sans defaut ; README complete.",
+  "cible-visible-ou-dite": "Lot 4 : outils-pilotage.ts ajoute agent_bar, agent_wait_for_user, la designation par la barre, l'option style des captures et le second essai de clic sous la barre ; vise() et trouve() inchanges.",
+  "cible-absente-vite": "Lot 4 : outils-pilotage.ts (memes ajouts) ; agent_press et vise() inchanges.",
+  "action-annonce-onglet": "Lot 4 : outils-pilotage.ts ajoute le rappel barre: masquee au resultat des actions ; agit() inchange."
+}

@@ -9,6 +9,11 @@ import { ErreurAnnulation } from './erreurs.js';
 export interface EvenementFile {
   nom: string;
   enAttente: number;
+  /** Ce que la barre montre de l'action : le nom de l'outil et sa cible. */
+  libelle?: string;
+  /** À la fin : vrai si le geste a réussi, avec le message d'échec sinon. */
+  ok?: boolean;
+  erreur?: string;
 }
 
 export class FileAppels extends EventEmitter {
@@ -24,7 +29,7 @@ export class FileAppels extends EventEmitter {
    * Range un appel et rend son résultat. `geste` reçoit un signal qui s'abaisse si le client annule pendant
    * l'exécution ; il doit l'utiliser pour interrompre ses attentes.
    */
-  execute<T>(nom: string, signalClient: AbortSignal | undefined, geste: (signal: AbortSignal) => Promise<T>): Promise<T> {
+  execute<T>(nom: string, signalClient: AbortSignal | undefined, geste: (signal: AbortSignal) => Promise<T>, libelle = nom): Promise<T> {
     const precedent = this.dernier;
     let rendLaMain!: () => void;
     const monTour = new Promise<void>((r) => { rendLaMain = r; });
@@ -59,17 +64,21 @@ export class FileAppels extends EventEmitter {
         this.enAttente--;
         this.enCours = nom;
         this.journal.push(`debut ${nom}`);
-        this.emit('debut', { nom, enAttente: this.enAttente } as EvenementFile);
+        this.emit('debut', { nom, enAttente: this.enAttente, libelle } as EvenementFile);
         this.emit('change', this.etat());
+        let ok = true;
+        let erreur: string | undefined;
         try {
           resolve(await geste(controle.signal));
         } catch (e) {
+          ok = false;
+          erreur = e instanceof Error ? e.message : String(e);
           reject(e);
         } finally {
           signalClient?.removeEventListener('abort', surAnnulation);
           this.journal.push(`fin ${nom}`);
           this.enCours = null;
-          this.emit('fin', { nom, enAttente: this.enAttente } as EvenementFile);
+          this.emit('fin', { nom, enAttente: this.enAttente, libelle, ok, erreur } as EvenementFile);
           this.emit('change', this.etat());
           rendLaMain();
         }

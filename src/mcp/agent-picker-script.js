@@ -4,7 +4,14 @@
   window.__agentPickerAttached__ = true;
 
   // ── CSS Selector generation (duplicated from injected-script.js by design — least-impact principle) ──
+  // Un élément dans une ombre ouverte : sélecteur de son hôte, un espace, puis son sélecteur dans la racine (le CSS de
+  // Playwright traverse la frontière). L'unicité est vérifiée par le serveur, qui ajoute >> nth=k au besoin.
   function buildSelector(el) {
+    var racine = el && el.getRootNode ? el.getRootNode() : null;
+    if (racine && racine instanceof ShadowRoot) return buildSelector(racine.host) + ' ' + selecteurDansRacine(el);
+    return selecteurDansRacine(el);
+  }
+  function selecteurDansRacine(el) {
     if (!el || el === document.body) return 'body';
 
     if (el.id) return '#' + CSS.escape(el.id);
@@ -33,10 +40,12 @@
   }
 
   function getLabel(el) {
+    // aria-labelledby et label[for] se cherchent dans la racine de l'élément (document ou ombre)
+    const racine = el.getRootNode ? el.getRootNode() : document;
     const labelledBy = el.getAttribute('aria-labelledby');
     if (labelledBy) {
       const text = labelledBy.split(' ')
-        .map(id => { const e = document.getElementById(id); return e ? e.textContent.trim() : ''; })
+        .map(id => { const e = racine.getElementById ? racine.getElementById(id) : null; return e ? e.textContent.trim() : ''; })
         .filter(Boolean)
         .join(' ');
       if (text) return text;
@@ -46,7 +55,7 @@
     if (ariaLabel && ariaLabel.trim()) return ariaLabel.trim();
 
     if (el.id) {
-      const label = document.querySelector('label[for="' + CSS.escape(el.id) + '"]');
+      const label = racine.querySelector ? racine.querySelector('label[for="' + CSS.escape(el.id) + '"]') : null;
       if (label) {
         const text = label.textContent.trim();
         if (text) return text;
@@ -104,23 +113,13 @@
     };
   }
 
-  // ── Visual banner + crosshair cursor while armed ──────────────────────────
-  let bannerEl = null;
-  function showBanner(promptText) {
-    removeBanner();
-    bannerEl = document.createElement('div');
-    bannerEl.textContent = promptText || 'Clique sur un élément pour le désigner…';
-    // Small corner badge, not a full-width bar, so it never covers the UI the user needs to click.
-    bannerEl.style.cssText = [
-      'position:fixed', 'top:8px', 'right:8px', 'max-width:280px', 'z-index:2147483647', 'pointer-events:none',
-      'background:#1a73e8', 'color:white', 'font:12px/1.4 sans-serif', 'border-radius:6px',
-      'padding:6px 10px', 'text-align:left', 'box-shadow:0 2px 6px rgba(0,0,0,.3)', 'opacity:0.92',
-    ].join(';');
-    document.documentElement.appendChild(bannerEl);
+  // ── Crosshair cursor while armed ───────────────────────────────────────────
+  // Le message de l'agent et le bouton « Annuler la désignation » sont dans la barre de contrôle (barre-script.js) :
+  // le badge bleu d'autrefois a disparu.
+  function showBanner() {
     document.documentElement.style.cursor = 'crosshair';
   }
   function removeBanner() {
-    if (bannerEl) { bannerEl.remove(); bannerEl = null; }
     document.documentElement.style.cursor = '';
   }
 
@@ -155,6 +154,7 @@
     } catch (err) {
       info = { error: String(err), tag: target && target.tagName ? target.tagName.toLowerCase() : null };
     }
+    if (info) info.clic = { x: e.clientX, y: e.clientY };
     if (hoveredEl) { hoveredEl.style.outline = prevOutline; hoveredEl = null; }
     // Keep blocking the trailing mouseup/click of this same gesture.
     setTimeout(disarm, 300);

@@ -1,0 +1,5 @@
+{
+  "fichier": "src/mcp/pilote.ts",
+  "remplacements": [["    this.file.on('debut', (e: EvenementFile) => this.barre.passe('action', e.libelle ?? e.nom, e.enAttente));\n", ""]],
+  "patch": "verifie/defauts/barre-montre-l-action.patch"
+}

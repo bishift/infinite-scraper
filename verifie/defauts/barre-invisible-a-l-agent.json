@@ -1,0 +1,8 @@
+{
+  "fichier": "src/mcp/barre-script.js",
+  "remplacements": [
+    ["  var racine = hote.attachShadow({ mode: 'closed' });", "  var racine = hote.attachShadow({ mode: 'open' });"],
+    ["    var html = document.documentElement;\n    if (!html) return false;", "    var html = document.body;\n    if (!html) return false;"]
+  ],
+  "patch": "verifie/defauts/barre-invisible-a-l-agent.patch"
+}

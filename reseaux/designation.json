@@ -1,0 +1,32 @@
+{
+ "titre": "La désignation d'un élément par l'humain (agent_pick_element)",
+ "sens": "LR",
+ "places": [
+  {"id": "inactive", "nom": "aucune désignation", "jeton": 1,
+   "detail": ["le pointeur est normal ; la barre ne propose pas d'annuler"]},
+  {"id": "armee", "nom": "désignation armée", "jeton": 0,
+   "detail": ["la barre (orange) montre le message de l'agent et le bouton « Annuler la désignation »", "! le survol entoure l'élément sous le pointeur ; le pointeur est une croix", "le clic de l'humain ne touche pas la page : il désigne"]},
+  {"id": "rendue", "nom": "élément désigné, résultat rendu", "jeton": 0,
+   "detail": ["l'outil rend le sélecteur (vérifié unique, à travers les ombres ouvertes), les coordonnées du clic et le cadre"]}
+ ],
+ "transitions": [
+  {"id": "armer", "nom": "agent_pick_element arme la désignation dans tous les cadres"},
+  {"id": "clic_humain", "nom": "l'humain clique sur un élément"},
+  {"id": "annuler", "nom": "l'humain clique « Annuler la désignation » ou appuie sur Échap", "detail": "le défaire de « armer », dans la barre ; l'outil rend cancelled: true"},
+  {"id": "annulation_client", "nom": "le client MCP annule l'appel"},
+  {"id": "delai_atteint", "nom": "le délai de l'outil expire", "detail": "minuteur : événement légitime ; l'outil rend timedOut: true"},
+  {"id": "navigation_pendant", "nom": "la page navigue pendant la désignation", "detail": "le nouveau document n'est pas armé : la désignation s'annule et l'outil rend navigated: true, l'agent peut la relancer"},
+  {"id": "desarmer", "nom": "le résultat est rendu, la page est désarmée", "detail": "désarmement dans tous les cadres"}
+ ],
+ "arcs": [
+  ["inactive", "armer"], ["armer", "armee"],
+  ["armee", "clic_humain"], ["clic_humain", "rendue"],
+  ["armee", "annuler"], ["annuler", "rendue"],
+  ["armee", "annulation_client"], ["annulation_client", "rendue"],
+  ["armee", "delai_atteint"], ["delai_atteint", "rendue"],
+  ["armee", "navigation_pendant"], ["navigation_pendant", "rendue"],
+  ["rendue", "desarmer"], ["desarmer", "inactive"]
+ ],
+ "note": "La file garantit qu'une seule désignation est armée à la fois : une seconde attend la fin de la première. Toutes les fins mènent à « rendue », d'où un seul chemin de désarmement.",
+ "trouve": "Le réseau a tranché le cas laissé ouvert par le plan : une navigation pendant la désignation l'annule (navigation_pendant), au lieu de la réarmer sur le nouveau document, parce qu'un réarmement en silence laisserait l'agent attendre un clic sur une page qu'il n'a pas vue. Il a aussi fait voir que les cinq fins (clic, annuler, annulation du client, délai, navigation) passent par « rendue » puis par un seul désarmement, ce qui est le finally de l'outil."
+}

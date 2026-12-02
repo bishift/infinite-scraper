@@ -1,0 +1,5 @@
+{
+  "fichier": "src/mcp/barre.ts",
+  "remplacements": [["    await context.addInitScript(SCRIPT);", "    for (const p of context.pages()) await p.evaluate(SCRIPT).catch(() => undefined);\n    context.on('page', (p) => { p.evaluate(SCRIPT).catch(() => undefined); });"]],
+  "patch": "verifie/defauts/barre-toujours-la.patch"
+}

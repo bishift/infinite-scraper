@@ -1,0 +1,50 @@
+{
+ "titre": "La barre de contrôle d'une page pilotée : ce que voit l'humain qui regarde la fenêtre",
+ "sens": "LR",
+ "places": [
+  {"id": "au_repos", "nom": "barre au repos", "jeton": 1,
+   "detail": ["une ligne de 28 pixels en haut, au centre : icône et « Page pilotée par Infinite Scrapper »", "aucun mouvement"]},
+  {"id": "action", "nom": "une action s'exécute", "jeton": 0,
+   "detail": ["fond bleu, nom de l'action et sa cible, nombre d'actions en attente", "! une roue tourne depuis l'événement de début jusqu'à l'événement de fin ou d'échec, jamais retirée sur un délai"]},
+  {"id": "echec", "nom": "la dernière action a échoué", "jeton": 0,
+   "detail": ["fond rouge, le message d'échec", "il reste jusqu'à l'action suivante : un échec ne disparaît pas tout seul"]},
+  {"id": "attente_humaine", "nom": "l'agent attend l'humain", "jeton": 0,
+   "detail": ["fond orange, le message de l'agent (connexion, CAPTCHA…)", "! la roue tourne ; boutons « Terminé » et « Abandonner »"]},
+  {"id": "affichee", "nom": "barre affichée", "jeton": 1,
+   "detail": ["la barre entière est visible"]},
+  {"id": "masquee", "nom": "barre masquée", "jeton": 0,
+   "detail": ["seule une poignée de 24 pixels reste, avec l'infobulle « Réafficher la barre »", "! pendant une action, la poignée porte elle aussi la roue (septième règle d'or)"]},
+  {"id": "dans_l_image", "nom": "la barre peut paraître dans une capture", "jeton": 1,
+   "detail": ["place complémentaire : aucune capture en cours"]},
+  {"id": "hors_capture", "nom": "capture en cours, barre retirée de l'image", "jeton": 0,
+   "detail": ["l'option style de la capture retire l'hôte de l'IMAGE ; la fenêtre la montre encore"]}
+ ],
+ "transitions": [
+  {"id": "debut_action", "nom": "une action commence (événement debut de la file)", "depuis_chacune": ["au_repos", "echec"]},
+  {"id": "fin_action", "nom": "l'action finit (événement fin de la file)"},
+  {"id": "echec_action", "nom": "l'action échoue (événement fin avec erreur)"},
+  {"id": "debut_attente", "nom": "agent_wait_for_user commence", "detail": "c'est une action : elle part de « action »"},
+  {"id": "humain_termine", "nom": "l'humain clique « Terminé »", "detail": "liaison __aisGesteBarre__('termine') ; l'outil rend sa réponse et l'action finit"},
+  {"id": "humain_abandonne", "nom": "l'humain clique « Abandonner »", "detail": "l'outil rend abandonne: true"},
+  {"id": "attente_interrompue", "nom": "le délai de l'attente expire ou le client annule", "detail": "un minuteur qui expire est un événement"},
+  {"id": "masquer", "nom": "masquer (bouton ▴ ou agent_bar visible:false)"},
+  {"id": "reafficher", "nom": "réafficher (poignée ou agent_bar visible:true)", "detail": "le défaire de « masquer », au même endroit"},
+  {"id": "debut_capture", "nom": "une capture commence"},
+  {"id": "fin_capture", "nom": "la capture est prise"}
+ ],
+ "arcs": [
+  ["debut_action", "action"],
+  ["action", "fin_action"], ["fin_action", "au_repos"],
+  ["action", "echec_action"], ["echec_action", "echec"],
+  ["action", "debut_attente"], ["debut_attente", "attente_humaine"],
+  ["attente_humaine", "humain_termine"], ["humain_termine", "action"],
+  ["attente_humaine", "humain_abandonne"], ["humain_abandonne", "action"],
+  ["attente_humaine", "attente_interrompue"], ["attente_interrompue", "action"],
+  ["affichee", "masquer"], ["masquer", "masquee"],
+  ["masquee", "reafficher"], ["reafficher", "affichee"],
+  ["action", "debut_capture"], ["dans_l_image", "debut_capture"], ["debut_capture", "action"], ["debut_capture", "hors_capture"],
+  ["action", "fin_capture"], ["hors_capture", "fin_capture"], ["fin_capture", "action"], ["fin_capture", "dans_l_image"]
+ ],
+ "note": "Deux familles de jetons indépendantes : ce que fait l'agent (repos, action, échec, attente humaine) et l'affichage (affichée, masquée). « Masquée pendant une action » n'est pas une place : c'est la conjonction des jetons « masquee » et « action », d'où la roue sur la poignée. La capture lit « action » (une capture est une action de la file). Une navigation ne change aucun état : le nouveau document relit l'état courant par la liaison __aisEtatBarre__. La barre existe dans chaque document du cadre principal de chaque onglet du contexte ; un onglet non piloté dit « Onglet ouvert, non piloté ».",
+ "trouve": "Le réseau a fait voir trois choses. (1) Masquer et agir sont indépendants : écrire une place « masquée en action » aurait fait perdre l'animation dès que l'humain masque la barre ; avec deux jetons, la poignée porte la roue. (2) « echec » demande une sortie (sinon le vérificateur la voit comme une place sans sortie), et la seule qui garde l'échec affiché jusqu'à ce que l'humain ait pu le lire est l'action suivante : d'où debut_action depuis « echec » aussi, et aucun minuteur qui l'effacerait. (3) L'attente humaine se termine de trois façons (Terminé, Abandonner, délai ou annulation) et revient toujours à « action » : c'est la fin de l'outil, et non le bouton, qui rend la barre au repos."
+}

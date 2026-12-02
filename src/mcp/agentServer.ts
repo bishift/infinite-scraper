@@ -187,7 +187,10 @@ export function creeServeur() {
     });
     try {
       if (HORS_FILE.has(name)) return await avecSignal(dispatch(pilote, name, args ?? {}, extra?.signal), extra?.signal);
-      return await pilote.file.execute(name, extra?.signal, (signal) => dispatch(pilote, name, args ?? {}, signal));
+      const a = args ?? {};
+      const cible = a.selector ?? (a.ref !== undefined ? `ref ${a.ref}` : a.url ?? a.text ?? a.key ?? '');
+      const libelle = `${name.replace(/^agent_/, '')}${cible ? ` · ${String(cible).slice(0, 80)}` : ''}`;
+      return await pilote.file.execute(name, extra?.signal, (signal) => dispatch(pilote, name, a, signal), libelle);
     } catch (err) {
       const { message, details } = traduisErreur(err, pilote.session.etat === 'perdue' ? pilote.session.raisonPerte : null);
       return { ...textResult({ error: message, ...(details ? { details } : {}) }), isError: true };
