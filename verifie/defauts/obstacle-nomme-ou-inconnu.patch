@@ -1,0 +1,13 @@
+diff --git a/src/mcp/obstacles.ts b/src/mcp/obstacles.ts
+index e423cf4..2c7f256 100644
+--- a/src/mcp/obstacles.ts
++++ b/src/mcp/obstacles.ts
+@@ -91,7 +91,7 @@ export function classe(r: Releve): Obstacle | null {
+   if (TITRES_DEFI.test(r.titre)) {
+     return { ...base, sorte: 'defi', fournisseur: /just a moment|attention required|checking your browser/i.test(r.titre) ? 'Cloudflare' : null, indice: `titre « ${r.titre} »`, extrait: r.extrait.slice(0, 300) };
+   }
+-  if (r.statut === 403 || r.statut === 429) {
++  if (false as boolean) {
+     return { ...base, sorte: 'inconnu', fournisseur: null, indice: `statut HTTP ${r.statut} sans marqueur connu`, extrait: r.extrait.slice(0, 300) };
+   }
+   if (r.cookies) return { ...base, sorte: 'cookies', fournisseur: r.cookies.fournisseur, indice: 'bannière de consentement', refus: r.cookies.refus };

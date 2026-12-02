@@ -9,7 +9,10 @@ import { mapPage } from '../browser/mapper.js';
 import { playSteps } from '../browser/player.js';
 import { ActionStep } from '../types/index.js';
 import { Pilote } from './pilote.js';
-import { trouve, cadres, Cible, nomDeCadre, DELAI_CIBLE_MS } from './cible.js';
+import { trouve, cadres, Cible, nomDeCadre, DELAI_CIBLE_MS, MESSAGE_CAPTCHA } from './cible.js';
+import { MARQUEURS_CAPTCHA } from './obstacles.js';
+import { candidatsDeLElement, recupere } from './ressources.js';
+import { texteObstacle } from './pilote.js';
 import { agit, PolitiqueDialogue } from './action.js';
 import { instantane } from './instantane.js';
 import { STYLE_CAPTURE, interceptePar } from './barre.js';
@@ -72,6 +75,16 @@ export const OUTILS_PILOTAGE: Tool[] = [
     name: 'agent_wait_for_user',
     description: "Demande une action à l'humain qui regarde la fenêtre (se connecter, double authentification, CAPTCHA…) : le message s'affiche dans la barre de contrôle avec les boutons « Terminé » et « Abandonner », et l'outil attend l'un des deux, au plus timeoutMs (défaut 50000, sous le délai de 60 s des clients ; la progression est envoyée). Rend { termine } ou { abandonne }, ou { enAttente } si le délai expire (rappeler l'outil pour attendre encore).",
     inputSchema: { type: 'object', properties: { message: { type: 'string', description: 'Ce que l\'humain doit faire, en une phrase' }, timeoutMs: { type: 'number' } }, required: ['message'] },
+  },
+  {
+    name: 'agent_wait_for_obstacle',
+    description: "Attend que l'humain résolve l'obstacle signalé (CAPTCHA, page de défi) : la barre l'y invite, et l'outil attend un événement (le marqueur du défi disparaît, la page navigue, ou l'humain clique « Terminé » ou « Abandonner »), puis refait une détection. Le serveur ne résout jamais un CAPTCHA lui-même. Rend { etat: leve | toujours_la | abandonne | en_attente }. Délai : timeoutMs (défaut 50000).",
+    inputSchema: { type: 'object', properties: { timeoutMs: { type: 'number' } } },
+  },
+  {
+    name: 'agent_save_resource',
+    description: "Enregistre le fichier ORIGINAL d'une image (ou d'une autre ressource) : par url, ou par un élément (selector ou ref : lien vers un fichier, currentSrc, plus grande entrée de srcset, src, dans cet ordre). Essaie la réponse déjà reçue par le navigateur, une requête avec les cookies et le référent, fetch dans la page, puis un onglet d'arrière-plan ; contrôle le type par les premiers octets et refuse un corps HTML. Rend { chemin (absolu), url, moyen, statut, type, taille, sha256, essais }, plus l'image si elle pèse moins de 1 Mo.",
+    inputSchema: { type: 'object', properties: { ...CIBLE, url: { type: 'string' }, destination: { type: 'string', description: 'Chemin du fichier (défaut output/ressources/<nom d\'origine>)' }, anyType: { type: 'boolean', description: 'true : accepter un type que les premiers octets ne reconnaissent pas (jamais du HTML)' } } },
   },
   {
     name: 'agent_bar',
@@ -279,9 +292,12 @@ export async function executePilotage(pilote: Pilote, nom: string, args: Record<
   const page = () => session.page();
   // Tant que la barre est masquée, chaque action le rappelle (la barre est affichée par défaut).
   const etatBarre = () => (pilote.barre.masquee ? { barre: 'masquee' } : {});
+  // Après chaque navigation et chaque action, une détection d'obstacle (reseaux/obstacle.json, transition detection).
+  const obstacle = async (p: Page) => { const o = await pilote.detecte(p).catch(() => null); return o ? { obstacle: o } : {}; };
   const action = async (geste: (p: Page) => Promise<Record<string, unknown> | void>) => {
     const p = await page();
-    return textResult({ ...(await agit(p, pilote.observateur, () => geste(p), session.prendsAvis())), ...etatBarre() });
+    const r = await agit(p, pilote.observateur, () => geste(p), session.prendsAvis());
+    return textResult({ ...r, ...(await obstacle(p)), ...etatBarre() });
   };
   const delai = (args.timeoutMs as number | undefined) ?? DELAI_GESTE_MS;
 
@@ -291,7 +307,7 @@ export async function executePilotage(pilote: Pilote, nom: string, args: Record<
       const p = await page();
       const r = await agit(p, pilote.observateur, async () => { await p.goto(args.url, { waitUntil: 'domcontentloaded', timeout: 30000 }); });
       return textResult({
-        ...r, session: session.nom, ...etatBarre(),
+        ...r, session: session.nom, ...(await obstacle(p)), ...etatBarre(),
         ...(nomIgnore ? { avertissement: `Une session est déjà ouverte sous le nom « ${session.nom} » : le nom « ${nomIgnore} » est ignoré. agent_close puis agent_open pour changer de session.` } : {}),
       });
     }
@@ -368,6 +384,63 @@ export async function executePilotage(pilote: Pilote, nom: string, args: Record<
       }
     }
 
+    case 'agent_wait_for_obstacle': {
+      // reseaux/obstacle.json : attendre un ÉVÉNEMENT (marqueur disparu, observé par mutation ; navigation ;
+      // « Terminé » ou « Abandonner » dans la barre), puis refaire une détection. Jamais de relecture périodique ;
+      // le délai de l'outil rend la main en laissant l'obstacle signalé.
+      const p = await page();
+      const avant = await pilote.detecte(p);
+      if (!avant || avant.sorte === 'cookies') return textResult({ ok: true, etat: 'leve', obstacle: avant, url: p.url() });
+      const timeoutMs = args.timeoutMs ?? 50000;
+      pilote.barre.passe('attente', `${texteObstacle(avant)} : le résoudre dans la page, puis cliquer « Terminé »`);
+      const marqueurs = MARQUEURS_CAPTCHA.map(([s]) => s).join(', ');
+      let minuteur: NodeJS.Timeout | undefined;
+      let surGeste: ((g: string) => void) | undefined;
+      let surNavigation: ((f: unknown) => void) | undefined;
+      // Un MutationObserver injecté : il répond à l'événement « le marqueur a disparu », sans relecture périodique.
+      // Une navigation détruit le document et rejette cette attente ; l'événement de navigation prend alors le relais.
+      const disparu = p.evaluate((sel) => new Promise<boolean>((resolve) => {
+        const leve = () => !document.querySelector(sel) && !/prove your humanity|vérifiez que vous êtes|are you a robot|just a moment/i.test(`${document.body ? document.body.innerText : ''} ${document.title}`);
+        if (leve()) { resolve(true); return; }
+        const mo = new MutationObserver(() => { if (leve()) { mo.disconnect(); resolve(true); } });
+        mo.observe(document, { subtree: true, childList: true, attributes: true, characterData: true });
+      }), marqueurs).then(() => 'marqueur_disparu', () => new Promise<string>(() => undefined));
+      const geste = new Promise<string>((r) => { surGeste = (g) => { if (g === 'termine' || g === 'abandonne') r(g); }; pilote.barre.on('geste', surGeste); });
+      const navigue = new Promise<string>((r) => { surNavigation = (f) => { if (f === p.mainFrame()) r('navigation'); }; p.on('framenavigated', surNavigation); });
+      const delai = new Promise<string>((r) => { minuteur = setTimeout(() => r('delai'), timeoutMs); });
+      try {
+        const evenement = await avecSignal(Promise.race([disparu, geste, navigue, delai]), signal);
+        if (evenement === 'abandonne') return textResult({ ok: true, etat: 'abandonne', obstacle: avant, url: p.url() });
+        if (evenement === 'delai') return textResult({ ok: true, etat: 'en_attente', obstacle: avant, note: `Aucun événement en ${timeoutMs} ms : rappeler agent_wait_for_obstacle pour attendre encore.`, url: p.url() });
+        if (evenement === 'navigation') await p.waitForLoadState('domcontentloaded', { timeout: 10000 }).catch(() => undefined);
+        const apres = await pilote.detecte(p);
+        const leve = !apres || apres.sorte === 'cookies';
+        return textResult({ ok: true, etat: leve ? 'leve' : 'toujours_la', evenement, obstacle: leve ? null : apres, url: p.url(), titre: await p.title().catch(() => '') });
+      } finally {
+        clearTimeout(minuteur);
+        if (surGeste) pilote.barre.off('geste', surGeste);
+        if (surNavigation) p.off('framenavigated', surNavigation);
+      }
+    }
+
+    case 'agent_save_resource': {
+      const p = await page();
+      let candidats: string[];
+      let cible;
+      if (args.url) {
+        candidats = [new URL(String(args.url), p.url()).href];
+      } else {
+        const c = await vise(pilote, p, args, { includeHidden: true });
+        cible = c.cible;
+        candidats = await candidatsDeLElement(p, c.locator);
+        if (!candidats.length) throw new ErreurOutil('L\'élément visé ne porte aucune URL de fichier (ni lien vers un fichier, ni currentSrc, ni srcset, ni src).', { cible });
+      }
+      const r = await avecSignal(recupere(p, pilote.enregistreur, candidats, args.destination, args.anyType === true), signal);
+      const contenu: Content[] = [{ type: 'text', text: JSON.stringify({ ok: true, chemin: r.chemin, url: r.url, moyen: r.moyen, statut: r.statut, type: r.type, taille: r.taille, sha256: r.sha256, essais: r.essais, ...(cible ? { cible } : {}) }, null, 2) }];
+      if (r.type.startsWith('image/') && r.type !== 'image/svg+xml' && r.taille < 1024 * 1024) contenu.unshift({ type: 'image', data: r.corps.toString('base64'), mimeType: r.type });
+      return { content: contenu };
+    }
+
     case 'agent_bar': {
       pilote.barre.montre(args.visible !== false);
       return textResult({ ok: true, barre: pilote.barre.masquee ? 'masquee' : 'affichee', note: pilote.barre.masquee ? 'Une poignée reste en haut de la page pour la réafficher ; agent_bar visible: true la réaffiche aussi.' : undefined });
@@ -396,7 +469,14 @@ export async function executePilotage(pilote: Pilote, nom: string, args: Record<
 
     case 'agent_click': {
       if (typeof args.x === 'number' && typeof args.y === 'number') {
-        return action(async (p) => { await p.mouse.click(args.x, args.y, { button: args.button, clickCount: args.clickCount }); return { coordonnees: { x: args.x, y: args.y } }; });
+        return action(async (p) => {
+          // un clic par coordonnées sur un CAPTCHA est refusé comme un clic par sélecteur
+          const sel = MARQUEURS_CAPTCHA.map(([s]) => s).join(', ');
+          const surDefi = await p.evaluate(({ x, y, sel }) => { const e = document.elementFromPoint(x, y); return !!e && (!!e.closest(sel) || (e.tagName === 'IFRAME' && /recaptcha|hcaptcha|challenges\.cloudflare|captcha-delivery|arkoselabs/.test((e as HTMLIFrameElement).src))); }, { x: args.x, y: args.y, sel }).catch(() => false);
+          if (surDefi) throw new ErreurOutil(MESSAGE_CAPTCHA);
+          await p.mouse.click(args.x, args.y, { button: args.button, clickCount: args.clickCount });
+          return { coordonnees: { x: args.x, y: args.y } };
+        });
       }
       return action(async (p) => {
         const c = await vise(pilote, p, args);

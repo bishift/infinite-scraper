@@ -1,0 +1,38 @@
+{
+ "titre": "Un obstacle sur la page pilotée (CAPTCHA, défi anti-robots) : détecté, signalé, résolu par l'humain, jamais franchi par la machine",
+ "sens": "LR",
+ "places": [
+  {"id": "aucun", "nom": "aucun obstacle", "jeton": 1,
+   "detail": ["la barre est au repos ou montre l'action en cours"]},
+  {"id": "detecte", "nom": "obstacle détecté", "jeton": 0,
+   "detail": ["le résultat de l'outil porte obstacle: { sorte, fournisseur, indice, url }", "la barre dit « CAPTCHA détecté : <fournisseur>. Résolution humaine attendue »", "! tout outil d'action qui vise un élément du défi est refusé"]},
+  {"id": "attente_humaine", "nom": "l'agent attend la résolution", "jeton": 0,
+   "detail": ["agent_wait_for_obstacle est en cours : la barre montre le message, la roue tourne, boutons « Terminé » et « Abandonner »", "un MutationObserver injecté observe la disparition du marqueur"]},
+  {"id": "verification", "nom": "vérification après un événement", "jeton": 0,
+   "detail": ["le marqueur a disparu, la page a navigué, ou l'humain a cliqué « Terminé » : une nouvelle détection est faite", "aucune relecture périodique"]},
+  {"id": "toujours_la", "nom": "l'humain a dit « Terminé » mais le défi est encore là", "jeton": 0,
+   "detail": ["l'outil rend etat: toujours_la ; la barre le dit ; l'agent peut rappeler agent_wait_for_obstacle"]}
+ ],
+ "transitions": [
+  {"id": "detection", "nom": "une détection après une navigation ou une action trouve un obstacle"},
+  {"id": "attendre", "nom": "l'agent appelle agent_wait_for_obstacle", "depuis_chacune": ["detecte", "toujours_la"]},
+  {"id": "evenement", "nom": "marqueur disparu (MutationObserver), navigation, ou « Terminé »"},
+  {"id": "leve", "nom": "la nouvelle détection ne trouve plus rien", "detail": "l'outil rend etat: leve"},
+  {"id": "encore_la", "nom": "la nouvelle détection trouve encore le défi"},
+  {"id": "abandon", "nom": "l'humain clique « Abandonner »", "detail": "l'outil rend etat: abandonne ; l'obstacle reste signalé"},
+  {"id": "interruption", "nom": "le délai de l'outil expire ou le client annule", "detail": "l'outil rend etat: en_attente ; un minuteur qui expire est un événement"},
+  {"id": "leve_sans_attente", "nom": "une détection ultérieure ne trouve plus l'obstacle", "detail": "le défi a disparu seul (Cloudflare se lève souvent) ou l'humain l'a résolu sans que l'agent attende", "depuis_chacune": ["detecte", "toujours_la"]}
+ ],
+ "arcs": [
+  ["aucun", "detection"], ["detection", "detecte"],
+  ["attendre", "attente_humaine"],
+  ["attente_humaine", "evenement"], ["evenement", "verification"],
+  ["verification", "leve"], ["leve", "aucun"],
+  ["verification", "encore_la"], ["encore_la", "toujours_la"],
+  ["attente_humaine", "abandon"], ["abandon", "detecte"],
+  ["attente_humaine", "interruption"], ["interruption", "detecte"],
+  ["leve_sans_attente", "aucun"]
+ ],
+ "note": "Aucune transition ne mène d'un obstacle à « aucun » par un geste de la machine sur le défi : seules une détection négative (après un événement) ou l'humain le lèvent. Le délai de l'outil ne lève pas l'obstacle, il rend la main en le laissant signalé.",
+ "trouve": "Le réseau a fait voir deux choses. (1) « Terminé » ne suffit pas à lever l'obstacle : il déclenche une vérification, d'où la place « toujours_la » quand l'humain s'est trompé ou que le site présente un second défi ; sans elle, l'outil aurait rendu « levé » sur la seule parole du bouton. (2) Un abandon, un délai ou une annulation ramènent à « détecté » et non à « aucun » : l'obstacle reste signalé à l'action suivante, au lieu de disparaître avec l'attente."
+}

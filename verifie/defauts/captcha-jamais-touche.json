@@ -1,0 +1,5 @@
+{
+  "fichier": "src/mcp/cible.ts",
+  "remplacements": [["  await refuseSiCaptcha(retenu, locator);\n", ""]],
+  "patch": "verifie/defauts/captcha-jamais-touche.patch"
+}

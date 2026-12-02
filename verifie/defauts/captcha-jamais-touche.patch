@@ -1,0 +1,12 @@
+diff --git a/src/mcp/cible.ts b/src/mcp/cible.ts
+index 881d330..5aec1f7 100644
+--- a/src/mcp/cible.ts
++++ b/src/mcp/cible.ts
+@@ -126,7 +126,6 @@ export async function trouve(page: Page, selecteur: string, options: OptionsCibl
+   const count = await compte(retenu.locator(selecteur));
+   const visibles = await compte(retenu.locator(selecteur).filter({ visible: true }));
+   const locator = filtre(retenu).first();
+-  await refuseSiCaptcha(retenu, locator);
+   return { locator, frame: retenu, cible: await decrit(locator, selecteur, retenu, page, count, visibles) };
+ }
+ 

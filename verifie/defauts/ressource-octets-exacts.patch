@@ -1,0 +1,12 @@
+diff --git a/src/mcp/ressources.ts b/src/mcp/ressources.ts
+index 5a5f584..13747d8 100644
+--- a/src/mcp/ressources.ts
++++ b/src/mcp/ressources.ts
+@@ -127,7 +127,6 @@ export async function recupere(page: Page, enregistreur: EnregistreurReponses, c
+   const referer = page.url();
+   const accepte = (corps: Buffer): { ok: boolean; type: string | null; raison?: string } => {
+     const t = typeParOctets(corps);
+-    if (t === 'html') return { ok: false, type: t, raison: 'corps HTML (une page, pas le fichier) : refusé' };
+     if (!t && !accepteTout) return { ok: false, type: t, raison: 'type non reconnu par ses premiers octets : refusé (anyType: true pour l\'accepter)' };
+     return { ok: true, type: t };
+   };

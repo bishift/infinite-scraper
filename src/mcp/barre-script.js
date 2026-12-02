@@ -24,7 +24,7 @@
     '  box-shadow: 0 2px 6px rgba(0,0,0,.35); white-space: nowrap; max-width: 70vw; }',
     '.barre[data-mode="action"] { background: rgba(23, 92, 211, .94); }',
     '.barre[data-mode="echec"] { background: rgba(180, 35, 24, .94); }',
-    '.barre[data-mode="attente"], .barre[data-mode="designation"] { background: rgba(181, 71, 8, .95); }',
+    '.barre[data-mode="attente"], .barre[data-mode="designation"], .barre[data-mode="obstacle"] { background: rgba(181, 71, 8, .95); }',
     '.icone { width: 14px; height: 14px; flex: none; }',
     '.texte { overflow: hidden; text-overflow: ellipsis; max-width: 48vw; }',
     '.file { opacity: .85; }',
@@ -84,7 +84,8 @@
     texte.textContent = etat.texte || (etat.pilote === false ? 'Onglet ouvert, non piloté' : 'Page pilotée par Infinite Scrapper');
     texte.title = texte.textContent;
     file.textContent = etat.enAttente ? '· ' + etat.enAttente + ' action(s) en attente' : '';
-    boutons.termine.hidden = mode !== 'attente';
+    // Un obstacle détecté (CAPTCHA, défi) : l'humain le résout dans la page puis peut cliquer « Terminé ».
+    boutons.termine.hidden = mode !== 'attente' && mode !== 'obstacle';
     boutons.abandonne.hidden = mode !== 'attente';
     boutons.annule_designation.hidden = mode !== 'designation';
   }

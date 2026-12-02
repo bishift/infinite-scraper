@@ -9,6 +9,7 @@
 //  - on rend la description de ce qu'on a pris, pour que l'agent sache s'il s'est trompé.
 import type { Frame, Locator, Page } from 'playwright';
 import { ErreurOutil } from './erreurs.js';
+import { CADRES_CAPTCHA, MARQUEURS_CAPTCHA } from './obstacles.js';
 
 export const DELAI_CIBLE_MS = 5000;
 
@@ -125,7 +126,21 @@ export async function trouve(page: Page, selecteur: string, options: OptionsCibl
   const count = await compte(retenu.locator(selecteur));
   const visibles = await compte(retenu.locator(selecteur).filter({ visible: true }));
   const locator = filtre(retenu).first();
+  await refuseSiCaptcha(retenu, locator);
   return { locator, frame: retenu, cible: await decrit(locator, selecteur, retenu, page, count, visibles) };
+}
+
+export const MESSAGE_CAPTCHA = 'Cet élément appartient à un CAPTCHA ; sa résolution revient à l\'humain (agent_wait_for_obstacle). Le serveur n\'agit jamais sur un défi anti-robots.';
+
+/**
+ * Le serveur ne franchit jamais un CAPTCHA (lot 5, reseaux/obstacle.json) : toute action dont la cible est dans le
+ * cadre d'un fournisseur de défi reconnu, ou dans un marqueur de CAPTCHA, est refusée.
+ */
+export async function refuseSiCaptcha(frame: Frame, locator: Locator): Promise<void> {
+  if (CADRES_CAPTCHA.some(([re]) => re.test(frame.url()))) throw new ErreurOutil(MESSAGE_CAPTCHA, { cadre: frame.url() });
+  const marqueurs = MARQUEURS_CAPTCHA.map(([s]) => s.replace(/^iframe/, '*')).join(', ');
+  const dans = await locator.evaluate((el: Element, sel: string) => !!el.closest(sel), marqueurs, { timeout: 2000 }).catch(() => false);
+  if (dans) throw new ErreurOutil(MESSAGE_CAPTCHA);
 }
 
 /** Le diagnostic d'un sélecteur qui ne correspond à rien (ou à rien de visible). */

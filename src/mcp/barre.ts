@@ -13,7 +13,7 @@ const SCRIPT = fs.readFileSync(path.join(__dirname, 'barre-script.js'), 'utf8');
 /** La feuille de style passée à toute capture : la barre n'apparaît jamais dans l'image. */
 export const STYLE_CAPTURE = '#ais-barre-hote { display: none !important; }';
 
-export type ModeBarre = 'repos' | 'action' | 'echec' | 'attente' | 'designation';
+export type ModeBarre = 'repos' | 'action' | 'echec' | 'attente' | 'designation' | 'obstacle';
 
 export interface EtatBarre {
   mode: ModeBarre;
