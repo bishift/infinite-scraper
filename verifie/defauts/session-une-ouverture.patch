@@ -1,0 +1,15 @@
+diff --git a/src/mcp/session.ts b/src/mcp/session.ts
+index 10a1597..55e4beb 100644
+--- a/src/mcp/session.ts
++++ b/src/mcp/session.ts
+@@ -52,8 +52,8 @@ export class SessionPilotee {
+       const ignore = nomDemande && nomDemande !== this.nom ? nomDemande : undefined;
+       return { navigateur: this.navigateur!, nomIgnore: ignore };
+     }
+-    if (this.etat === 'en_ouverture' && this.ouverture) {
+-      const navigateur = await this.ouverture;
++    if (false as boolean) {
++      const navigateur = await this.ouverture!;
+       const ignore = nomDemande && nomDemande !== this.nom ? nomDemande : undefined;
+       return { navigateur, nomIgnore: ignore };
+     }

@@ -1,0 +1,13 @@
+diff --git a/src/mcp/agentServer.ts b/src/mcp/agentServer.ts
+index 56e356a..38c640c 100644
+--- a/src/mcp/agentServer.ts
++++ b/src/mcp/agentServer.ts
+@@ -54,7 +54,7 @@ export class Pilote {
+ // la session (agent_page_info, agent_list_tabs) restent dans la file : rangées dans l'ordre d'arrivée, elles attendent
+ // un agent_open arrivé juste avant elles, même si son ouverture n'a pas encore commencé (E3).
+ const HORS_FILE = new Set([
+-  'agent_list_sessions', 'agent_create_folder',
++  'agent_list_sessions', 'agent_create_folder', 'agent_click',
+   'agent_list_macros', 'agent_get_macro', 'agent_save_macro', 'agent_run_macro', 'agent_run_macro_batch', 'agent_archive_macro',
+   'agent_list_page_maps', 'agent_get_page_map', 'agent_cache_info', 'agent_clear_cache', 'agent_get_config',
+ ]);

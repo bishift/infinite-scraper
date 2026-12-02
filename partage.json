@@ -1,0 +1,10 @@
+{
+ "composants": {
+  "reseaux": {
+   "version": 6,
+   "dossier": "reseaux",
+   "fichiers": ["verifie.mjs", "deplie.mjs"],
+   "note": "copie figée du vérificateur de C:/Users/huefr/Claude/partage/reseaux (verifie.mjs et deplie.mjs, inchangés depuis la version 5) ; la page qui dessine n'est pas copiée"
+  }
+ }
+}

@@ -9,7 +9,11 @@ import * as path from 'path';
 import type { Tool } from '@modelcontextprotocol/sdk/types.js';
 import type { Page, Locator } from 'playwright';
 import { loadConfig } from '../config.js';
-import { launchBrowser, BrowserSession, saveSession, listSessions } from '../browser/launcher.js';
+import { saveSession, listSessions } from '../browser/launcher.js';
+import { SessionPilotee } from './session.js';
+import { FileAppels, avecSignal } from './file.js';
+import { traduisErreur } from './erreurs.js';
+import { demarreProgression, ExtraAppel } from './progression.js';
 import { mapPage, listPageMaps, loadPageMap, getPageMapPath } from '../browser/mapper.js';
 import { playSteps, extractParamNames } from '../browser/player.js';
 import { saveMacro, loadMacro, listMacros, getMacroPath, syncMacrosMarkdown } from '../macros/store.js';
@@ -25,42 +29,35 @@ for (const level of ['log', 'info', 'debug', 'warn'] as const) {
 
 const PICKER_SCRIPT = fs.readFileSync(path.join(__dirname, 'agent-picker-script.js'), 'utf8');
 
-let session: BrowserSession | null = null;
-let activePage: Page | null = null; // onglet piloté (le premier, ou celui choisi par agent_switch_tab)
+/**
+ * L'état d'un serveur MCP : sa session pilotée (reseaux/session.json) et sa file d'appels (reseaux/file.json).
+ * Un objet par serveur, pour que les tests créent des serveurs indépendants.
+ */
+export class Pilote {
+  readonly session = new SessionPilotee();
+  readonly file = new FileAppels();
+  pendingPick: ((info: unknown) => void) | null = null;
 
-async function ensureSession(sessionName?: string): Promise<BrowserSession> {
-  if (session && !session.page.isClosed()) return session;
-  if (session) await session.close().catch(() => { });
-  session = null;
-  const config = loadConfig();
-  session = await launchBrowser({
-    config: { ...config, headless: false, sessionName: sessionName || 'agent' },
-  });
-  activePage = session.page;
-  await session.context.exposeBinding('__agentPickResult__', (source, info: unknown) => {
-    const inFrame = source.frame !== source.page.mainFrame();
-    pendingPick?.(inFrame ? { ...(info as object), frameUrl: source.frame.url() } : info);
-    pendingPick = null;
-  });
-  await session.context.addInitScript(PICKER_SCRIPT);
-  return session;
+  constructor() {
+    this.session.prepare(async (context) => {
+      await context.exposeBinding('__agentPickResult__', (source, info: unknown) => {
+        const inFrame = source.frame !== source.page.mainFrame();
+        this.pendingPick?.(inFrame ? { ...(info as object), frameUrl: source.frame.url() } : info);
+        this.pendingPick = null;
+      });
+      await context.addInitScript(PICKER_SCRIPT);
+    });
+  }
 }
 
-let pendingPick: ((info: unknown) => void) | null = null;
-
-function requireSession(): BrowserSession {
-  if (!session) throw new Error('Aucune session de navigateur. Appeler agent_open d’abord.');
-  return session;
-}
-
-/** Onglet piloté ; revient au premier onglet ouvert si l'onglet choisi a été fermé. */
-function currentPage(): Page {
-  const s = requireSession();
-  if (activePage && !activePage.isClosed()) return activePage;
-  const open = s.context.pages().filter((p) => !p.isClosed());
-  activePage = open[0] ?? s.page;
-  return activePage;
-}
+// Outils qui ne touchent pas le navigateur piloté : ils passent hors file (reseaux/file.json, note). Les lectures de
+// la session (agent_page_info, agent_list_tabs) restent dans la file : rangées dans l'ordre d'arrivée, elles attendent
+// un agent_open arrivé juste avant elles, même si son ouverture n'a pas encore commencé (E3).
+const HORS_FILE = new Set([
+  'agent_list_sessions', 'agent_create_folder',
+  'agent_list_macros', 'agent_get_macro', 'agent_save_macro', 'agent_run_macro', 'agent_run_macro_batch', 'agent_archive_macro',
+  'agent_list_page_maps', 'agent_get_page_map', 'agent_cache_info', 'agent_clear_cache', 'agent_get_config',
+]);
 
 async function evalInAllFrames(page: Page, fn: (arg: string | null) => unknown, arg: string | null): Promise<number> {
   // A frame that never finishes loading would block evaluate() forever, so cap each one.
@@ -145,10 +142,10 @@ function truncate(text: string, maxChars: number): { text: string; truncated: bo
   return text.length > maxChars ? { text: text.slice(0, maxChars), truncated: true } : { text, truncated: false };
 }
 
-async function tabsInfo(): Promise<{ index: number; url: string; title: string; active: boolean }[]> {
-  const s = requireSession();
+async function tabsInfo(pilote: Pilote): Promise<{ index: number; url: string; title: string; active: boolean }[]> {
+  const s = await pilote.session.attends();
   const pages = s.context.pages().filter((p) => !p.isClosed());
-  const active = currentPage();
+  const active = await pilote.session.page();
   return Promise.all(
     pages.map(async (p, index) => ({ index, url: p.url(), title: await p.title().catch(() => ''), active: p === active })),
   );
@@ -517,46 +514,50 @@ export const TOOLS: Tool[] = [
   },
 ];
 
-async function dispatch(toolName: string, args: Record<string, any>): Promise<ToolResult> {
+async function dispatch(pilote: Pilote, toolName: string, args: Record<string, any>, signal?: AbortSignal): Promise<ToolResult> {
+  const currentPage = () => pilote.session.page();
   switch (toolName) {
     // ── Navigateur piloté ─────────────────────────────────────────────────────
     case 'agent_open': {
-      await ensureSession(args.sessionName);
-      const p = currentPage();
+      const { nomIgnore } = await pilote.session.ouvre(args.sessionName);
+      const p = await (await currentPage());
       await p.goto(args.url, { waitUntil: 'domcontentloaded', timeout: 30000 });
-      return textResult({ ok: true, url: p.url() });
+      return textResult({
+        ok: true, url: p.url(), session: pilote.session.nom,
+        ...(nomIgnore ? { avertissement: `Une session est déjà ouverte sous le nom « ${pilote.session.nom} » : le nom « ${nomIgnore} » est ignoré. agent_close puis agent_open pour changer de session.` } : {}),
+      });
     }
 
     case 'agent_navigate': {
-      const p = currentPage();
+      const p = (await currentPage());
       await p.goto(args.url, { waitUntil: 'domcontentloaded', timeout: 30000 });
       return textResult({ ok: true, url: p.url() });
     }
 
     case 'agent_go_back': {
-      const p = currentPage();
+      const p = (await currentPage());
       await p.goBack({ waitUntil: 'domcontentloaded', timeout: 30000 });
       return textResult({ ok: true, url: p.url() });
     }
 
     case 'agent_reload': {
-      const p = currentPage();
+      const p = (await currentPage());
       await p.reload({ waitUntil: 'domcontentloaded', timeout: 30000 });
       return textResult({ ok: true, url: p.url() });
     }
 
     case 'agent_page_info': {
-      const p = currentPage();
+      const p = (await currentPage());
       return textResult({
         url: p.url(),
         title: await p.title().catch(() => ''),
         frames: p.frames().filter((f) => f !== p.mainFrame()).map((f) => ({ name: f.name(), url: f.url() })),
-        tabs: await tabsInfo(),
+        tabs: await tabsInfo(pilote),
       });
     }
 
     case 'agent_read_text': {
-      const p = currentPage();
+      const p = (await currentPage());
       const maxChars = args.maxChars ?? 20000;
       if (args.selector) {
         const text = await (await locate(p, args.selector)).innerText({ timeout: 10000 });
@@ -568,15 +569,15 @@ async function dispatch(toolName: string, args: Record<string, any>): Promise<To
     }
 
     case 'agent_map': {
-      const p = currentPage();
+      const p = (await currentPage());
       return textResult(await mapPage(p, p.url()));
     }
 
     case 'agent_pick_element': {
-      const p = currentPage();
-      const timeoutMs = args.timeoutMs ?? 120000;
+      const p = (await currentPage());
+      const timeoutMs = args.timeoutMs ?? 50000;
       const resultPromise = new Promise<unknown>((resolve) => {
-        pendingPick = resolve;
+        pilote.pendingPick = resolve;
       });
       const armedFrames = await evalInAllFrames(
         p,
@@ -589,54 +590,54 @@ async function dispatch(toolName: string, args: Record<string, any>): Promise<To
         args.prompt ?? null,
       );
       if (armedFrames === 0) {
-        pendingPick = null;
+        pilote.pendingPick = null;
         return textResult({ error: 'Picker not present in any frame', frames: p.frames().map((f) => f.url()) });
       }
       const timeoutPromise = new Promise<unknown>((resolve) => setTimeout(() => resolve({ timedOut: true }), timeoutMs));
-      const result = await Promise.race([resultPromise, timeoutPromise]);
-      pendingPick = null;
+      const result = await avecSignal(Promise.race([resultPromise, timeoutPromise]), signal).finally(() => { pilote.pendingPick = null; });
+      pilote.pendingPick = null;
       await evalInAllFrames(p, () => (window as any).__agentDisarmPicker__?.(), null);
       return textResult({ armedFrames, ...(result as object) });
     }
 
     case 'agent_click': {
-      await (await locate(currentPage(), args.selector)).click();
+      await (await locate((await currentPage()), args.selector)).click();
       return textResult({ ok: true });
     }
 
     case 'agent_hover': {
-      await (await locate(currentPage(), args.selector)).hover();
+      await (await locate((await currentPage()), args.selector)).hover();
       return textResult({ ok: true });
     }
 
     case 'agent_fill': {
-      await (await locate(currentPage(), args.selector)).fill(args.value);
+      await (await locate((await currentPage()), args.selector)).fill(args.value);
       return textResult({ ok: true });
     }
 
     case 'agent_select': {
-      const selected = await (await locate(currentPage(), args.selector)).selectOption(args.value);
+      const selected = await (await locate((await currentPage()), args.selector)).selectOption(args.value);
       return textResult({ ok: true, selected });
     }
 
     case 'agent_check': {
-      await (await locate(currentPage(), args.selector)).setChecked(args.checked !== false);
+      await (await locate((await currentPage()), args.selector)).setChecked(args.checked !== false);
       return textResult({ ok: true, checked: args.checked !== false });
     }
 
     case 'agent_press': {
-      const p = currentPage();
+      const p = (await currentPage());
       if (args.selector) await (await locate(p, args.selector)).press(args.key);
       else await p.keyboard.press(args.key);
       return textResult({ ok: true });
     }
 
     case 'agent_wait_for': {
-      const p = currentPage();
+      const p = (await currentPage());
       const timeout = args.timeoutMs ?? 15000;
       if (args.selector) {
         const frame = await frameWithSelector(p, args.selector);
-        await frame.locator(args.selector).first().waitFor({ state: args.state ?? 'visible', timeout });
+        await avecSignal(frame.locator(args.selector).first().waitFor({ state: args.state ?? 'visible', timeout }), signal);
       } else if (args.text) {
         await p.getByText(args.text).first().waitFor({ state: 'visible', timeout });
       } else {
@@ -646,7 +647,7 @@ async function dispatch(toolName: string, args: Record<string, any>): Promise<To
     }
 
     case 'agent_extract': {
-      const p = currentPage();
+      const p = (await currentPage());
       if (args.all) {
         const frame = await frameWithSelector(p, args.selector);
         const loc = frame.locator(args.selector);
@@ -662,11 +663,11 @@ async function dispatch(toolName: string, args: Record<string, any>): Promise<To
     }
 
     case 'agent_extract_table': {
-      return textResult({ rows: await extractTable(currentPage(), args.tableSelector) });
+      return textResult({ rows: await extractTable((await currentPage()), args.tableSelector) });
     }
 
     case 'agent_screenshot': {
-      const p = currentPage();
+      const p = (await currentPage());
       const filePath = path.resolve(args.path || path.join('output', `agent-${Date.now()}.png`));
       fs.mkdirSync(path.dirname(filePath), { recursive: true });
       const buffer = args.selector
@@ -681,21 +682,21 @@ async function dispatch(toolName: string, args: Record<string, any>): Promise<To
     }
 
     case 'agent_list_tabs': {
-      return textResult(await tabsInfo());
+      return textResult(await tabsInfo(pilote));
     }
 
     case 'agent_switch_tab': {
-      const s = requireSession();
+      const s = (await pilote.session.attends());
       const pages = s.context.pages().filter((p) => !p.isClosed());
       const target = pages[args.index];
       if (!target) throw new Error(`Onglet ${args.index} introuvable (${pages.length} onglet(s) ouvert(s)).`);
-      activePage = target;
+      pilote.session.choisisPage(target);
       await target.bringToFront().catch(() => { });
       return textResult({ ok: true, index: args.index, url: target.url() });
     }
 
     case 'agent_download': {
-      const p = currentPage();
+      const p = (await currentPage());
       const destination = path.resolve(args.destination);
       fs.mkdirSync(path.dirname(destination), { recursive: true });
       const [download] = await Promise.all([
@@ -713,7 +714,7 @@ async function dispatch(toolName: string, args: Record<string, any>): Promise<To
 
     case 'agent_run_steps': {
       const results = await playSteps({
-        page: currentPage(),
+        page: (await currentPage()),
         steps: args.steps as ActionStep[],
         params: (args.params ?? {}) as Record<string, string>,
         stepDelay: args.stepDelay ?? 300,
@@ -722,8 +723,8 @@ async function dispatch(toolName: string, args: Record<string, any>): Promise<To
     }
 
     case 'agent_save_session': {
-      const s = requireSession();
-      const name = args.name || loadConfig().sessionName || 'agent';
+      const s = (await pilote.session.attends());
+      const name = args.name || pilote.session.nom || 'agent';
       await saveSession(s.context, name);
       return textResult({ ok: true, session: name, path: path.resolve('sessions', `${name}.json`) });
     }
@@ -733,12 +734,8 @@ async function dispatch(toolName: string, args: Record<string, any>): Promise<To
     }
 
     case 'agent_close': {
-      if (session) {
-        await session.close().catch(() => { });
-        session = null;
-        activePage = null;
-      }
-      return textResult({ ok: true });
+      const { ferme, etait } = await pilote.session.ferme();
+      return textResult({ ok: true, ferme, etaitOuverte: etait === 'ouverte', ...(etait === 'perdue' ? { note: 'La session était déjà perdue (fenêtre fermée) : rien à enregistrer.' } : {}) });
     }
 
     // ── Macros ────────────────────────────────────────────────────────────────
@@ -855,6 +852,7 @@ export function creeServeur() {
   // eslint-disable-next-line @typescript-eslint/no-var-requires
   const { CallToolRequestSchema, ListToolsRequestSchema } = require('@modelcontextprotocol/sdk/types.js');
 
+  const pilote = new Pilote();
   const server = new Server(
     { name: 'prestast-infinite-scraper-agent', version: '1.1.0' },
     { capabilities: { tools: {} } },
@@ -862,26 +860,45 @@ export function creeServeur() {
 
   server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: TOOLS }));
 
-  server.setRequestHandler(CallToolRequestSchema, async (request: any) => {
+  server.setRequestHandler(CallToolRequestSchema, async (request: any, extra: ExtraAppel) => {
     const { name, arguments: args } = request.params;
+    const arrete = demarreProgression(extra, () => {
+      const e = pilote.file.etat();
+      return e.enCours ? `${e.enCours} en cours${e.enAttente ? `, ${e.enAttente} appel(s) en attente` : ''}` : `${name} en attente`;
+    });
     try {
-      return await dispatch(name, args ?? {});
+      if (HORS_FILE.has(name)) return await avecSignal(dispatch(pilote, name, args ?? {}, extra?.signal), extra?.signal);
+      return await pilote.file.execute(name, extra?.signal, (signal) => dispatch(pilote, name, args ?? {}, signal));
     } catch (err) {
-      return { ...textResult({ error: (err as Error).message }), isError: true };
+      const { message, details } = traduisErreur(err, pilote.session.etat === 'perdue' ? pilote.session.raisonPerte : null);
+      return { ...textResult({ error: message, ...(details ? { details } : {}) }), isError: true };
+    } finally {
+      arrete();
     }
   });
-  return server;
+  return Object.assign(server, { pilote });
 }
 
-/** Branche le serveur sur l'entrée et la sortie standard (lancement par un client MCP). */
+/** Branche le serveur sur l'entrée et la sortie standard (lancement par un client MCP), avec sa fin propre. */
 export async function demarre(): Promise<void> {
   // eslint-disable-next-line @typescript-eslint/no-var-requires
   const { StdioServerTransport } = require('@modelcontextprotocol/sdk/server/stdio.js');
-  await creeServeur().connect(new StdioServerTransport());
-  process.on('SIGINT', async () => {
-    if (session) await session.close().catch(() => { });
+  const serveur = creeServeur();
+  await serveur.connect(new StdioServerTransport());
+  // client_parti (reseaux/session.json) : fin de l'entrée standard, SIGTERM, SIGINT. Cookies enregistrés, navigateur
+  // fermé, puis sortie : aucun Chromium orphelin.
+  let fini = false;
+  const finPropre = async (pourquoi: string) => {
+    if (fini) return;
+    fini = true;
+    console.error(`[agentServer] ${pourquoi} : fermeture du navigateur`);
+    await serveur.pilote.session.ferme().catch(() => undefined);
     process.exit(0);
-  });
+  };
+  process.stdin.on('end', () => void finPropre('fin de l\'entrée standard'));
+  process.stdin.on('close', () => void finPropre('entrée standard fermée'));
+  process.on('SIGTERM', () => void finPropre('SIGTERM'));
+  process.on('SIGINT', () => void finPropre('SIGINT'));
 }
 
 if (require.main === module) {

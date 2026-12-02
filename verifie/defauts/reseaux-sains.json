@@ -1,0 +1,9 @@
+{
+  "fichier": "reseaux/session.json",
+  "remplacements": [
+    ["  {\"id\": \"oublier\",", "  {\"id\": \"egarer\", \"nom\": \"défaut planté : une transition qui mène à une place sans sortie\"},\n  {\"id\": \"oublier\","],
+    ["  [\"perdue\", \"oublier\"],", "  [\"ouverte\", \"egarer\"], [\"egarer\", \"nulle_part\"],\n  [\"perdue\", \"oublier\"],"],
+    ["  {\"id\": \"aucun_appel_en_attente\",", "  {\"id\": \"nulle_part\", \"nom\": \"place sans sortie\", \"jeton\": 0},\n  {\"id\": \"aucun_appel_en_attente\","]
+  ],
+  "patch": "verifie/defauts/reseaux-sains.patch"
+}

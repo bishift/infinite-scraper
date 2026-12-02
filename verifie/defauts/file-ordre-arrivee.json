@@ -1,0 +1,5 @@
+{
+  "fichier": "src/mcp/agentServer.ts",
+  "remplacements": [["  'agent_list_sessions', 'agent_create_folder',", "  'agent_list_sessions', 'agent_create_folder', 'agent_click',"]],
+  "patch": "verifie/defauts/file-ordre-arrivee.patch"
+}

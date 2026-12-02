@@ -1,0 +1,5 @@
+{
+  "fichier": "src/mcp/session.ts",
+  "remplacements": [["    if (this.etat === 'en_ouverture' && this.ouverture) {\n      const navigateur = await this.ouverture;", "    if (false as boolean) {\n      const navigateur = await this.ouverture!;"]],
+  "patch": "verifie/defauts/session-une-ouverture.patch"
+}

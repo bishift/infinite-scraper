@@ -1,0 +1,46 @@
+{
+ "titre": "La file des appels MCP : un appel à la fois sur l'onglet piloté, dans l'ordre d'arrivée, annulable",
+ "sens": "LR",
+ "places": [
+  {"id": "libre", "nom": "aucun appel en cours", "jeton": 1,
+   "detail": ["la barre (lot 4) montre « au repos »"]},
+  {"id": "en_cours", "nom": "un appel s'exécute", "jeton": 0,
+   "detail": ["la barre montre le nom de l'action et son animation, jusqu'à la fin ou l'échec", "! jamais deux appels ici : c'est l'exclusion de E12"]},
+  {"id": "annule", "nom": "l'appel en cours a été annulé par le client", "jeton": 0,
+   "detail": ["ses attentes sont interrompues ; il rend une erreur d'annulation, puis la file passe au suivant"]},
+  {"id": "tete_vide", "nom": "aucun appel en tête de file", "jeton": 1, "detail": ["place complémentaire de « tete »"]},
+  {"id": "tete", "nom": "un appel attend en tête de file", "jeton": 0,
+   "detail": ["la barre montre « 1 action en attente » ; c'est le prochain à s'exécuter"]},
+  {"id": "queue_vide", "nom": "aucun second appel en attente", "jeton": 1, "detail": ["place complémentaire de « queue »"]},
+  {"id": "queue", "nom": "un second appel attend derrière la tête", "jeton": 0,
+   "detail": ["la barre montre « 2 actions en attente » ; la file réelle n'a pas de borne, le réseau en garde deux pour l'exploration"]}
+ ],
+ "transitions": [
+  {"id": "arrivee_libre", "nom": "un appel arrive, la file est libre", "detail": "il s'exécute aussitôt"},
+  {"id": "arrivee_tete", "nom": "un appel arrive pendant un appel", "detail": "il se range en tête de file"},
+  {"id": "arrivee_queue", "nom": "un appel arrive, la tête est prise", "detail": "il se range derrière : l'ordre d'arrivée est gardé"},
+  {"id": "avance", "nom": "la queue avance en tête", "detail": "après que la tête a été prise ou annulée"},
+  {"id": "fin_et_suivant", "nom": "l'appel finit et la tête prend la main", "detail": "promesse chaînée : la tête attendait la fin de l'appel précédent"},
+  {"id": "fin_et_libre", "nom": "l'appel finit, personne n'attend", "detail": "la file redevient libre"},
+  {"id": "annulation_en_cours", "nom": "le client annule l'appel en cours", "detail": "extra.signal : les attentes de l'action sont interrompues"},
+  {"id": "annule_et_suivant", "nom": "l'appel annulé rend son erreur, la tête prend la main", "detail": ""},
+  {"id": "annule_et_libre", "nom": "l'appel annulé rend son erreur, personne n'attend", "detail": ""},
+  {"id": "annulation_tete", "nom": "le client annule l'appel en tête", "detail": "il est retiré de la file sans jamais s'exécuter"},
+  {"id": "annulation_queue", "nom": "le client annule l'appel en queue", "detail": "il est retiré de la file sans jamais s'exécuter"}
+ ],
+ "arcs": [
+  ["libre", "arrivee_libre"], ["arrivee_libre", "en_cours"],
+  ["en_cours", "arrivee_tete"], ["tete_vide", "arrivee_tete"], ["arrivee_tete", "en_cours"], ["arrivee_tete", "tete"],
+  ["tete", "arrivee_queue"], ["queue_vide", "arrivee_queue"], ["arrivee_queue", "tete"], ["arrivee_queue", "queue"],
+  ["queue", "avance"], ["tete_vide", "avance"], ["avance", "tete"], ["avance", "queue_vide"],
+  ["en_cours", "fin_et_suivant"], ["tete", "fin_et_suivant"], ["fin_et_suivant", "en_cours"], ["fin_et_suivant", "tete_vide"],
+  ["en_cours", "fin_et_libre"], ["tete_vide", "fin_et_libre"], ["queue_vide", "fin_et_libre"], ["fin_et_libre", "libre"], ["fin_et_libre", "tete_vide"], ["fin_et_libre", "queue_vide"],
+  ["en_cours", "annulation_en_cours"], ["annulation_en_cours", "annule"],
+  ["annule", "annule_et_suivant"], ["tete", "annule_et_suivant"], ["annule_et_suivant", "en_cours"], ["annule_et_suivant", "tete_vide"],
+  ["annule", "annule_et_libre"], ["tete_vide", "annule_et_libre"], ["queue_vide", "annule_et_libre"], ["annule_et_libre", "libre"], ["annule_et_libre", "tete_vide"], ["annule_et_libre", "queue_vide"],
+  ["tete", "annulation_tete"], ["annulation_tete", "tete_vide"],
+  ["queue", "annulation_queue"], ["annulation_queue", "queue_vide"]
+ ],
+ "note": "Les outils qui ne touchent pas le navigateur piloté (agent_list_sessions, outils de macros, cartes enregistrées, cache, configuration) passent hors file. agent_page_info et agent_list_tabs restent dans la file : sinon ils pouvaient passer devant un agent_open arrivé juste avant eux et répondre « aucune session » (trouvé par tests/session.test.js, premier essai). « fin_et_libre » et « annule_et_libre » lisent « queue_vide » : la file ne se libère jamais tant qu'un appel attend.",
+ "trouve": "Le réseau a fait voir deux choses. (1) La liste des marquages contient « un appel s'exécute + aucun appel en tête + un second appel derrière » : après l'annulation de la tête, le second appel se retrouve derrière une place vide. Sans « avance », il n'en sortait plus que par sa propre annulation, et le vérificateur ne le signale pas (une sortie existe encore), d'où une vérification faite à la main en retirant « avance ». Le code tient donc une liste sans places fixes (une promesse chaînée par appel), où chaque maillon n'attend que la fin du précédent, annulé ou non. (2) Un appel annulé pendant son exécution doit encore rendre la main (« annule » a deux sorties) : l'annulation interrompt ses attentes, mais la file n'avance qu'à l'événement de sa fin, jamais avant, sinon deux appels se chevaucheraient."
+}

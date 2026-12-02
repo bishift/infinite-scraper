@@ -1,0 +1,5 @@
+{
+  "fichier": "src/mcp/session.ts",
+  "remplacements": [["    return !!n && n.browser.isConnected() && n.context.pages().some((p) => !p.isClosed());", "    return !!n && n.browser.isConnected() && !n.page.isClosed();"]],
+  "patch": "verifie/defauts/session-perdue-dite.patch"
+}

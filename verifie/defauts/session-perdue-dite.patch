@@ -1,0 +1,13 @@
+diff --git a/src/mcp/session.ts b/src/mcp/session.ts
+index 10a1597..b1e222f 100644
+--- a/src/mcp/session.ts
++++ b/src/mcp/session.ts
+@@ -40,7 +40,7 @@ export class SessionPilotee {
+   /** Vivante : navigateur connecté et au moins un onglet ouvert. */
+   vivante(): boolean {
+     const n = this.navigateur;
+-    return !!n && n.browser.isConnected() && n.context.pages().some((p) => !p.isClosed());
++    return !!n && n.browser.isConnected() && !n.page.isClosed();
+   }
+ 
+   /**

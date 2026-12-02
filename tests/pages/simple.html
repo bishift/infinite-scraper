@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="fr">
+<head><meta charset="utf-8"><title>Page simple</title></head>
+<body>
+  <h1>Page simple</h1>
+  <label for="champ">Champ</label>
+  <input id="champ" name="champ">
+  <button id="bouton" onclick="window.journal.push('clic:' + document.getElementById('champ').value)">Valider</button>
+  <p id="sortie"></p>
+  <script>window.journal = [];</script>
+</body>
+</html>

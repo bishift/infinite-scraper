@@ -1,0 +1,38 @@
+[
+  {
+    "id": "reseaux-sains",
+    "genre": "invariant",
+    "propriete": "Chaque réseau de Petri de reseaux/ passe le vérificateur (copie figée du composant partagé) sans défaut de forme ni de comportement.",
+    "couvre": "reseaux,tests/reseaux.test.js",
+    "commande": "node --test tests/reseaux.test.js",
+    "niveau": "exhaustif",
+    "lu": "Relu session.json et file.json et leurs listes de marquages ; verifie.mjs et deplie.mjs sont la copie de la version 5 du composant partage (sha identiques). Defaut plante : une transition vers une place sans sortie dans session.json."
+  },
+  {
+    "id": "session-une-ouverture",
+    "genre": "invariant",
+    "propriete": "Quel que soit le nombre d'agent_open qui arrivent pendant une ouverture, un seul navigateur est lancé, et un outil arrivé pendant l'ouverture attend celle-ci au lieu de répondre « aucune session ». Demande Playwright et Chromium (sinon non éprouvé).",
+    "couvre": "src/mcp/session.ts,src/mcp/agentServer.ts,tests/session.test.js",
+    "commande": "node tests/lance.js --test-name-pattern=\"agent_open\" tests/session.test.js",
+    "niveau": "echantillon",
+    "lu": "Relu SessionPilotee.ouvre (promesse d'ouverture partagee, nom ignore signale) et attends ; dans agentServer.ts, agent_page_info et agent_list_tabs restent dans la file. Defaut plante : la branche qui attend l'ouverture en cours est retiree, deux navigateurs sont lances."
+  },
+  {
+    "id": "file-ordre-arrivee",
+    "genre": "invariant",
+    "propriete": "Deux actions sur l'onglet piloté ne s'exécutent jamais en même temps, elles s'exécutent dans l'ordre d'arrivée, et un appel annulé avant sa prise n'est jamais exécuté. Demande Playwright et Chromium (sinon non éprouvé).",
+    "couvre": "src/mcp/file.ts,src/mcp/agentServer.ts,tests/session.test.js",
+    "commande": "node tests/lance.js --test-name-pattern=\"(deux actions|annulation)\" tests/session.test.js",
+    "niveau": "echantillon",
+    "lu": "Relu FileAppels.execute (chaine de promesses, retrait avant prise, main rendue a la fin reelle du geste) et le routage HORS_FILE du gestionnaire CallTool. Defaut plante : agent_click passe hors file."
+  },
+  {
+    "id": "session-perdue-dite",
+    "genre": "transition",
+    "propriete": "Quand l'humain ferme l'onglet piloté pendant une action, l'action rend un message qui le dit, l'appel suivant pilote un onglet restant sans relancer le navigateur, et un navigateur arrêté rend la session « perdue » jusqu'au prochain agent_open. Demande Playwright et Chromium (sinon non éprouvé).",
+    "couvre": "src/mcp/session.ts,src/mcp/erreurs.ts,tests/session.test.js",
+    "commande": "node tests/lance.js --test-name-pattern=\"(onglet|navigateur arr)\" tests/session.test.js",
+    "niveau": "echantillon",
+    "lu": "Relu SessionPilotee.vivante, perd, page (reprise d'un onglet restant) et traduisErreur (fermeture). Defaut plante : le test de vie ne regarde plus que le premier onglet, comme avant le lot 2."
+  }
+]

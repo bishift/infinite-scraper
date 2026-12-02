@@ -1,0 +1,28 @@
+diff --git a/reseaux/session.json b/reseaux/session.json
+index 1447fcf..6191025 100644
+--- a/reseaux/session.json
++++ b/reseaux/session.json
+@@ -14,6 +14,7 @@
+    "detail": ["l'humain a fermé la fenêtre ou le navigateur s'est arrêté", "l'appel suivant le dit ; agent_open relance un navigateur"]},
+   {"id": "en_fermeture", "nom": "la session se ferme", "jeton": 0,
+    "detail": ["les cookies sont enregistrés dans sessions/<nom>.json, puis le navigateur se ferme"]},
++  {"id": "nulle_part", "nom": "place sans sortie", "jeton": 0},
+   {"id": "aucun_appel_en_attente", "nom": "aucun appel n'attend l'ouverture", "jeton": 1,
+    "detail": ["place complémentaire : un seul appel en attente est représenté, la file (file.json) range les suivants"]},
+   {"id": "appel_attend", "nom": "un appel attend la fin de l'ouverture", "jeton": 0,
+@@ -36,6 +37,7 @@
+    "depuis_chacune": ["ouverte", "en_action"]},
+   {"id": "fermer", "nom": "agent_close, fin de l'entrée standard, SIGTERM ou SIGINT", "detail": "client_parti et agent_close mènent au même endroit ; une action en cours est interrompue",
+    "depuis_chacune": ["ouverte", "en_action"]},
++  {"id": "egarer", "nom": "défaut planté : une transition qui mène à une place sans sortie"},
+   {"id": "oublier", "nom": "agent_close sur une session perdue", "detail": "rien à fermer : retour à « aucune session »"},
+   {"id": "fermeture_finie", "nom": "le navigateur est fermé", "detail": "cookies enregistrés ; retour à « aucune session »"}
+  ],
+@@ -54,6 +56,7 @@
+   ["en_action", "echec_action"], ["echec_action", "ouverte"],
+   ["deconnexion", "perdue"],
+   ["fermer", "en_fermeture"],
++  ["ouverte", "egarer"], ["egarer", "nulle_part"],
+   ["perdue", "oublier"], ["oublier", "absente"],
+   ["en_fermeture", "fermeture_finie"], ["fermeture_finie", "absente"]
+  ],
