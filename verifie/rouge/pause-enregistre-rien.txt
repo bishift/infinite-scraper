@@ -1,0 +1,81 @@
+# pause-enregistre-rien : vue échouer sur un défaut planté, le 2026-12-06T15:01:35.494Z
+# témoin sans le défaut : code 0
+# avec le défaut : code 1
+
+## le défaut
+diff --git a/src/macros/pause.ts b/src/macros/pause.ts
+index 0f0f3a2..e4afc3f 100644
+--- a/src/macros/pause.ts
++++ b/src/macros/pause.ts
+@@ -25,7 +25,7 @@ export function creerFiltrePause(): FiltrePause {
+     reprendre: () => { enPause = false; },
+     accepte: (event) => {
+       if (event.type === 'stop') return true;
+-      if (enPause) { ignorees++; return false; }
++
+       return true;
+     },
+     ignorees: () => ignorees,
+
+## la sortie
+TAP version 13
+# Subtest: les actions faites pendant une pause ne sont pas enregistrées, celles d'avant et d'après le sont
+not ok 1 - les actions faites pendant une pause ne sont pas enregistrées, celles d'avant et d'après le sont
+  ---
+  duration_ms: 4.0125
+  location: 'C:\\Users\\huefr\\AppData\\Local\\Temp\\propriete-rouge-6d574283\\tests\\pause-enregistrement.test.js:15:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+        '#avant',
+    +   '#image-captcha-1',
+    +   '#image-captcha-2',
+    +   '#apres-captcha',
+        '#apres'
+      ]
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: '#avant'
+    1: '#apres'
+  actual:
+    0: '#avant'
+    1: '#image-captcha-1'
+    2: '#image-captcha-2'
+    3: '#apres-captcha'
+    4: '#apres'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (C:\Users\huefr\AppData\Local\Temp\propriete-rouge-6d574283\tests\pause-enregistrement.test.js:27:10)
+    Test.runInAsyncScope (node:async_hooks:211:14)
+    Test.run (node:internal/test_runner/test:934:25)
+    Test.start (node:internal/test_runner/test:833:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+# Subtest: le même geste met en pause et reprend, et « stop » passe même en pause
+ok 2 - le même geste met en pause et reprend, et « stop » passe même en pause
+  ---
+  duration_ms: 0.289
+  ...
+# Subtest: pause et reprise sans enregistrement en cours répondent 409 (rien à suspendre)
+ok 3 - pause et reprise sans enregistrement en cours répondent 409 (rien à suspendre)
+  ---
+  duration_ms: 69.5651
+  ...
+# Subtest: le tableau de bord et la barre du navigateur offrent Pause et Reprendre, avec leur infobulle
+ok 4 - le tableau de bord et la barre du navigateur offrent Pause et Reprendre, avec leur infobulle
+  ---
+  duration_ms: 15.3522
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 3
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1178.2915

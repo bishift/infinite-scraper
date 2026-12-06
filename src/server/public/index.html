@@ -66,6 +66,7 @@
     .rec-en-cours { display: flex; align-items: center; gap: 10px; padding: 12px 14px; margin-bottom: 12px; border-radius: var(--r-control);
       background: var(--danger-tint); color: var(--danger); font-weight: 600; }
     .rec-en-cours .fa-circle { font-size: 10px; }
+    .rec-en-cours.is-pause { background: var(--warn-tint); color: var(--warn); }
     .rec-compte { margin-left: auto; font-weight: 500; color: var(--text-2); }
     .resultat.is-warn { border-color: var(--warn); }
     .resultat.is-warn .resultat-tete { background: var(--warn-tint); color: var(--warn); }
@@ -349,10 +350,17 @@
     clearTimeout(suivi);
     if (e.etat === 'demarrage' || e.etat === 'en-cours') {
       const n = e.actions || 0;
-      corps.innerHTML = `<div class="rec-en-cours"><i class="fa-solid fa-circle" aria-hidden="true"></i>Enregistrement de ${esc(e.nom)}
+      const p = !!e.enPause;
+      corps.innerHTML = p
+        ? `<div class="rec-en-cours is-pause"><i class="fa-solid fa-pause" aria-hidden="true"></i>Enregistrement en pause : ${esc(e.nom)}
+          <span class="rec-compte">${n} action${n > 1 ? 's' : ''}</span></div>
+        <p class="modal-label">Rien de ce qui est fait dans le navigateur n'est enregistré. Résolvez le CAPTCHA, puis reprenez l'enregistrement.</p>`
+        : `<div class="rec-en-cours"><i class="fa-solid fa-circle" aria-hidden="true"></i>Enregistrement de ${esc(e.nom)}
           <span class="rec-compte">${n} action${n > 1 ? 's' : ''}</span></div>
         <p class="modal-label">Faites la navigation dans le navigateur ouvert, puis arrêtez l'enregistrement.</p>`;
       actions.innerHTML = `<button class="btn btn-secondary" title="Masquer cette fenêtre : l'enregistrement continue" onclick="fermerEnregistrement()">Masquer</button>
+        <button class="btn ${p ? 'btn-primary' : 'btn-secondary'}" id="rec-pause" title="${p ? 'Reprendre l\'enregistrement : les gestes suivants sont de nouveau enregistrés' : 'Suspendre l\'enregistrement, par exemple pour résoudre un CAPTCHA : rien de ce qui est fait pendant la pause n\'entre dans la macro'}" onclick="basculerPause(this, ${p})">
+          <i class="fa-solid ${p ? 'fa-play' : 'fa-pause'}" aria-hidden="true"></i>${p ? 'Reprendre l\'enregistrement' : 'Pause'}</button>
         <button class="btn btn-danger" id="rec-stop" title="Arrêter l'enregistrement et écrire la macro" onclick="terminerEnregistrement(this)">
           <i class="fa-solid fa-stop" aria-hidden="true"></i>Arrêter l'enregistrement</button>`;
       suivi = setTimeout(rafraichirEnregistrement, 1000);
@@ -465,6 +473,13 @@
       btn.classList.remove('is-loading');
       btn.innerHTML = '<i class="fa-solid fa-circle rec-point" aria-hidden="true"></i>Commencer';
     }
+  }
+
+  async function basculerPause(btn, enPause) {
+    btn.disabled = true;
+    btn.classList.add('is-loading');
+    await fetch('/api/enregistrement/' + (enPause ? 'reprise' : 'pause'), { method: 'POST' }).catch(() => {});
+    rafraichirEnregistrement();
   }
 
   async function terminerEnregistrement(btn) {

@@ -1,0 +1,8 @@
+{
+  "id": "pause-enregistre-rien",
+  "genre": "postcondition",
+  "propriete": "Pendant une pause de l'enregistrement, aucune action (clic, saisie, navigation) n'entre dans la macro, celles d'avant et d'après la pause y entrent, et le même geste reprend ; sans enregistrement en cours, POST /api/enregistrement/pause et /reprise répondent 409.",
+  "couvre": "src/macros/pause.ts,src/macros/learner.ts,src/server/routes/enregistrement.ts,tests/pause-enregistrement.test.js",
+  "commande": "node tests/lance.js tests/pause-enregistrement.test.js",
+  "niveau": "echantillon"
+}

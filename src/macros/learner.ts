@@ -3,6 +3,7 @@ import { AppConfig, MacroDefinition, RawRecordedEvent } from '../types/index.js'
 import { launchBrowser } from '../browser/launcher.js';
 import { inferStepsFromEvents } from '../params/inferrer.js';
 import { loadMacro, saveMacro } from './store.js';
+import { creerFiltrePause } from './pause.js';
 
 export interface LearnOptions {
   name: string;
@@ -11,11 +12,17 @@ export interface LearnOptions {
   startUrl?: string;
   /** Appelé à chaque action enregistrée, avec le nombre d'actions enregistrées jusque-là. */
   onEvent?: (event: RawRecordedEvent, total: number) => void;
+  /** Appelé quand la pause change (depuis la barre du navigateur) : vrai = en pause. */
+  onPause?: (enPause: boolean) => void;
 }
 
 /** Enregistrement en cours : arreter() le termine ; termine donne la macro enregistrée (null si aucune action). */
 export interface Enregistrement {
   arreter: () => void;
+  /** Pendant une pause, aucune action n'entre dans la macro (résolution d'un CAPTCHA, par exemple). */
+  pause: () => void;
+  reprendre: () => void;
+  enPause: () => boolean;
   termine: Promise<MacroDefinition | null>;
 }
 
@@ -35,6 +42,7 @@ export async function demarrerEnregistrement(opts: LearnOptions): Promise<Enregi
   const description = opts.description || loadMacro(name)?.description || `Macro: ${name}`;
 
   const evenements: RawRecordedEvent[] = [];
+  const filtre = creerFiltrePause();
   let arreter!: () => void;
   const arret = new Promise<void>((resolve) => { arreter = resolve; });
 
@@ -42,8 +50,12 @@ export async function demarrerEnregistrement(opts: LearnOptions): Promise<Enregi
     config: { ...config, headless: false },
     record: true,
     recorderOptions: {
+      etat: () => ({ enPause: filtre.enPause() }),
       onEvent: (event) => {
         if (event.type === 'stop') { arreter(); return; }
+        if (event.type === 'pause') { filtre.basculer(); opts.onPause?.(filtre.enPause()); return; }
+        if (event.type === 'etat') return;
+        if (!filtre.accepte(event)) return;
         evenements.push(event);
         opts.onEvent?.(event, evenements.length);
       },
@@ -77,7 +89,15 @@ export async function demarrerEnregistrement(opts: LearnOptions): Promise<Enregi
     return macro;
   })();
 
-  return { arreter, termine };
+  /** Met en pause ou reprend ; la barre du navigateur se remet à jour dans tous les cadres de la page. */
+  const regler = (enPause: boolean) => {
+    if (enPause) filtre.pause(); else filtre.reprendre();
+    opts.onPause?.(enPause);
+    for (const cadre of session.page.frames()) {
+      void cadre.evaluate((p) => (window as any).__scraperMajPause__?.(p), enPause).catch(() => undefined);
+    }
+  };
+  return { arreter, termine, pause: () => regler(true), reprendre: () => regler(false), enPause: filtre.enPause };
 }
 
 // ─── Commande record ──────────────────────────────────────────────────────────

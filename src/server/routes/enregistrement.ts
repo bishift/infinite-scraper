@@ -2,13 +2,15 @@
 // qui fait tourner le serveur. Le tableau de bord suit son état par GET et le termine par POST /arret.
 import { Router, Request, Response } from 'express';
 import { loadConfig } from '../../config.js';
-import { demarrerEnregistrement, NOM_MACRO } from '../../macros/learner.js';
+import { demarrerEnregistrement, NOM_MACRO, Enregistrement } from '../../macros/learner.js';
 import { validerAdresse } from '../../macros/adresse.js';
 
 interface Etat {
   etat: 'aucun' | 'demarrage' | 'en-cours' | 'termine' | 'erreur';
   nom?: string;
   actions?: number;
+  /** Vrai pendant une pause : rien de ce qui se fait dans le navigateur n'entre dans la macro. */
+  enPause?: boolean;
   /** Macro écrite à la fin : nombre d'étapes et paramètres ; absente si aucune action n'a été enregistrée. */
   macro?: { etapes: number; parametres: { nom: string; libelle: string }[] } | null;
   erreur?: string;
@@ -16,6 +18,7 @@ interface Etat {
 
 let etat: Etat = { etat: 'aucun' };
 let arreter: (() => void) | null = null;
+let courant: Enregistrement | null = null;
 
 const router = Router();
 
@@ -48,8 +51,10 @@ router.post('/', async (req: Request, res: Response) => {
     const enregistrement = await demarrerEnregistrement({
       name: nom, description, startUrl: url, config: loadConfig(),
       onEvent: (_event, total) => { etat.actions = total; },
+      onPause: (enPause) => { etat.enPause = enPause; },
     });
     arreter = enregistrement.arreter;
+    courant = enregistrement;
     etat.etat = 'en-cours';
     enregistrement.termine
       .then((macro) => {
@@ -59,7 +64,7 @@ router.post('/', async (req: Request, res: Response) => {
         };
       })
       .catch((err) => { etat = { etat: 'erreur', nom, erreur: err instanceof Error ? err.message : String(err) }; })
-      .finally(() => { arreter = null; });
+      .finally(() => { arreter = null; courant = null; });
     res.status(202).json(etat);
   } catch (err) {
     etat = { etat: 'erreur', nom, erreur: err instanceof Error ? err.message : String(err) };
@@ -70,6 +75,19 @@ router.post('/', async (req: Request, res: Response) => {
 // POST /api/enregistrement/arret — termine l'enregistrement en cours (comme le bouton Stop de la barre)
 router.post('/arret', (_req: Request, res: Response) => {
   if (arreter) arreter();
+  res.json(etat);
+});
+
+// POST /api/enregistrement/pause et /reprise — suspend / reprend la capture sans terminer l'enregistrement
+// (résoudre un CAPTCHA sans que ces gestes entrent dans la macro). Même bouton que dans la barre du navigateur.
+router.post('/pause', (_req: Request, res: Response) => {
+  if (!courant) { res.status(409).json({ error: 'Aucun enregistrement en cours' }); return; }
+  courant.pause();
+  res.json(etat);
+});
+router.post('/reprise', (_req: Request, res: Response) => {
+  if (!courant) { res.status(409).json({ error: 'Aucun enregistrement en cours' }); return; }
+  courant.reprendre();
   res.json(etat);
 });
 

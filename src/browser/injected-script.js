@@ -455,7 +455,40 @@
       'box-shadow:0 4px 24px rgba(0,0,0,.5)',
     ].join(';');
 
+    // Pause (RD-0581) : rien n'est enregistré tant qu'elle dure (résolution d'un CAPTCHA) ; le même bouton reprend.
+    const pauseBtn = document.createElement('button');
+    pauseBtn.id = '__scraper_pause_btn__';
+    pauseBtn.style.cssText = [
+      'padding:5px 12px', 'border:none', 'border-radius:6px',
+      'background:#374151', 'color:#fbbf24', 'font-size:12px',
+      'font-weight:600', 'cursor:pointer', 'transition:opacity .15s',
+    ].join(';');
+    function majPause(enPause) {
+      pauseBtn.textContent = enPause ? '▶ Resume recording' : '⏸ Pause';
+      pauseBtn.title = enPause
+        ? 'Recording is paused: nothing you do is saved. Click to resume recording.'
+        : 'Pause recording, for example to solve a CAPTCHA: nothing done while paused is saved in the macro';
+      label.textContent = enPause ? '⏸ PAUSED — nothing is recorded' : '⏺ Recording';
+      label.style.color = enPause ? '#fbbf24' : '#f87171';
+      toolbar.style.border = enPause ? '2px solid #fbbf24' : '1px solid #2e3147';
+    }
+    window.__scraperMajPause__ = majPause;
+    majPause(false);
+    pauseBtn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      window.__scraperCapture__({
+        type: 'pause', url: window.location.href, tag: '', id: null, name: null,
+        selector: '', value: null, label: null, timestamp: Date.now(),
+      }).then(function (etat) { if (etat) majPause(!!etat.enPause); });
+    });
+    // Une nouvelle page (après un CAPTCHA, par exemple) retrouve l'état courant, pause comprise
+    window.__scraperCapture__({
+      type: 'etat', url: window.location.href, tag: '', id: null, name: null,
+      selector: '', value: null, label: null, timestamp: Date.now(),
+    }).then(function (etat) { if (etat) majPause(!!etat.enPause); });
+
     toolbar.appendChild(label);
+    toolbar.appendChild(pauseBtn);
     toolbar.appendChild(btn);
     toolbar.appendChild(tableBtn);
     toolbar.appendChild(stopBtn);

@@ -356,7 +356,7 @@ export interface MacroSummary {
 // ─── Recording ────────────────────────────────────────────────────────────────
 
 export interface RawRecordedEvent {
-  type: 'click' | 'fill' | 'select' | 'check' | 'uncheck' | 'navigate' | 'extract' | 'stop' | 'keypress' | 'clickText' | 'extractTableRow' | 'extractTable';
+  type: 'click' | 'fill' | 'select' | 'check' | 'uncheck' | 'navigate' | 'extract' | 'stop' | 'keypress' | 'clickText' | 'extractTableRow' | 'extractTable' | 'pause' | 'etat';
   url: string;
   tag: string;
   id: string | null;

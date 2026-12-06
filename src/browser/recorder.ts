@@ -5,6 +5,8 @@ import { RawRecordedEvent } from '../types/index.js';
 
 export interface RecorderOptions {
   onEvent: (event: RawRecordedEvent) => void;
+  /** État rendu à la barre du navigateur à chaque message (et à son affichage) : en pause ou non. */
+  etat?: () => { enPause: boolean };
 }
 
 // ─── Injected script (runs inside the browser) ───────────────────────────────
@@ -20,6 +22,7 @@ export async function attachRecorder(context: BrowserContext, page: Page, opts: 
   // exposeBinding on the context makes __scraperCapture__ available in every frame
   await context.exposeBinding('__scraperCapture__', (_source, event: RawRecordedEvent) => {
     opts.onEvent(event);
+    return opts.etat?.() ?? { enPause: false };
   });
 
   // addInitScript on the context injects into every frame of every page
