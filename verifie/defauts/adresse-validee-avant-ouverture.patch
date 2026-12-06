@@ -1,0 +1,12 @@
+diff --git a/src/macros/adresse.ts b/src/macros/adresse.ts
+index 61f1621..4728ad5 100644
+--- a/src/macros/adresse.ts
++++ b/src/macros/adresse.ts
+@@ -10,7 +10,6 @@ export function validerAdresse(saisie: string): Adresse {
+   const avecSchema = /^[a-z][a-z0-9+.-]*:\/\//i.test(brut) ? brut : `http://${brut}`;
+   let u: URL;
+   try { u = new URL(avecSchema); } catch { return { ok: false, erreur: 'Adresse mal formée' }; }
+-  if (u.protocol !== 'http:' && u.protocol !== 'https:') return { ok: false, erreur: 'Adresse en http ou https seulement' };
+   if (!u.hostname) return { ok: false, erreur: 'Adresse sans hôte' };
+   return { ok: true, url: u.href };
+ }

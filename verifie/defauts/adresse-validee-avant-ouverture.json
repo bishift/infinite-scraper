@@ -1,0 +1,7 @@
+{
+  "fichier": "src/macros/adresse.ts",
+  "remplacements": [
+    ["  if (u.protocol !== 'http:' && u.protocol !== 'https:') return { ok: false, erreur: 'Adresse en http ou https seulement' };\n", ""]
+  ],
+  "patch": "verifie/defauts/adresse-validee-avant-ouverture.patch"
+}
