@@ -1,4 +1,5 @@
 {
+    "baseUrl":  "http://localhost:4329/app/",
     "headless":  false,
     "sessionName":  "default",
     "outputDir":  "./output",

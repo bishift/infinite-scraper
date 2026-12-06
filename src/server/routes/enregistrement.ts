@@ -3,6 +3,7 @@
 import { Router, Request, Response } from 'express';
 import { loadConfig } from '../../config.js';
 import { demarrerEnregistrement, NOM_MACRO } from '../../macros/learner.js';
+import { validerAdresse } from '../../macros/adresse.js';
 
 interface Etat {
   etat: 'aucun' | 'demarrage' | 'en-cours' | 'termine' | 'erreur';
@@ -19,7 +20,8 @@ let arreter: (() => void) | null = null;
 const router = Router();
 
 // GET /api/enregistrement — état de l'enregistrement en cours ou du dernier
-router.get('/', (_req: Request, res: Response) => { res.json(etat); });
+// urlParDefaut : l'adresse que la fenêtre « Nouvelle macro » propose d'abord (baseUrl de config.json, WNeyeN par défaut)
+router.get('/', (_req: Request, res: Response) => { res.json({ ...etat, urlParDefaut: loadConfig().baseUrl }); });
 
 // POST /api/enregistrement — { nom, description?, url? } : ouvre le navigateur et commence l'enregistrement
 router.post('/', async (req: Request, res: Response) => {
@@ -33,7 +35,13 @@ router.post('/', async (req: Request, res: Response) => {
     return;
   }
   const description = String(req.body?.description ?? '').trim() || undefined;
-  const url = String(req.body?.url ?? '').trim() || undefined;
+  const saisie = String(req.body?.url ?? '').trim();
+  let url: string | undefined;
+  if (saisie) {
+    const a = validerAdresse(saisie);
+    if (!a.ok) { res.status(400).json({ error: a.erreur }); return; }
+    url = a.url;
+  }
 
   etat = { etat: 'demarrage', nom, actions: 0 };
   try {

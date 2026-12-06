@@ -5,7 +5,8 @@ import { AppConfig } from './types/index.js';
 const CONFIG_PATH = path.resolve(process.cwd(), 'config.json');
 
 export const DEFAULT_CONFIG: AppConfig = {
-  baseUrl: 'http://localhost:3000',
+  // Application visée par défaut : WNeyeN. Réglable par config.json (baseUrl) ou la variable AIS_URL_APP, jamais écrite ailleurs.
+  baseUrl: process.env.AIS_URL_APP || 'http://localhost:4329/app/',
   headless: false,
   sessionName: 'default',
   outputDir: './output',

@@ -5,7 +5,7 @@
 import { emplacement, canalNavigateur } from '../navigateurs.js'; // en premier : avant Playwright
 import fs from 'fs';
 import path from 'path';
-import { loadConfig } from '../config.js';
+import { loadConfig, DEFAULT_CONFIG } from '../config.js';
 import { barreDuHaut, cadre } from '../doc/pages.js';
 
 export type Niveau = 'ok' | 'attention' | 'bloquant' | 'info';
@@ -141,7 +141,7 @@ function verifDossier(): Verification {
 
 function verifConfig(): Verification {
   const chemin = path.join(racine(), 'config.json');
-  if (!fs.existsSync(chemin)) return { id: 'config', titre: 'config.json', niveau: 'attention', constat: 'Absent : valeurs par défaut (baseUrl http://localhost:3000).', correction: 'Lancer node dist/cli.js init --url <adresse du site>.' };
+  if (!fs.existsSync(chemin)) return { id: 'config', titre: 'config.json', niveau: 'attention', constat: `Absent : valeurs par défaut (baseUrl ${DEFAULT_CONFIG.baseUrl}).`, correction: 'Lancer node dist/cli.js init --url <adresse du site>.' };
   if (!lireJson(chemin)) return { id: 'config', titre: 'config.json', niveau: 'bloquant', constat: 'Illisible (JSON invalide) : valeurs par défaut utilisées.', correction: 'Corriger le fichier.' };
   const c = loadConfig();
   return { id: 'config', titre: 'config.json', niveau: 'ok', constat: `baseUrl ${c.baseUrl}, session « ${c.sessionName} ».` };

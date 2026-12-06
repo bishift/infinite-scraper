@@ -87,8 +87,9 @@
       <i class="fa-solid fa-list-check" aria-hidden="true"></i>Macros<span class="section-count" id="nb-macros"></span></button>
     <button class="onglet" role="tab" aria-selected="false" onclick="showTab('pages', this)">
       <i class="fa-solid fa-sitemap" aria-hidden="true"></i>Pages recensées<span class="section-count" id="nb-pages"></span></button>
-    <button class="btn btn-primary btn-sm enregistrer" onclick="ouvrirEnregistrement()">
-      <i class="fa-solid fa-circle rec-point" aria-hidden="true"></i>Enregistrer une macro</button>
+    <button class="btn btn-primary btn-sm enregistrer" id="btn-nouvelle" onclick="ouvrirEnregistrement()"
+      title="Nouvelle macro : demande l'adresse à ouvrir, puis enregistre vos gestes dans le navigateur">
+      <i class="fa-solid fa-circle-plus" aria-hidden="true"></i>Nouvelle macro</button>
     <button class="btn btn-secondary btn-sm" onclick="actualiser()">
       <i class="fa-solid fa-rotate-right" aria-hidden="true"></i>Actualiser</button>
   </div>
@@ -134,7 +135,7 @@
 <!-- Fenêtre « Enregistrer une macro » -->
 <div class="overlay" id="rec-modal" onclick="fermerEnregistrement(event)">
   <div class="modal modal-md" role="dialog" aria-modal="true" aria-labelledby="rec-titre">
-    <h2 class="modal-title" id="rec-titre">Enregistrer une macro</h2>
+    <h2 class="modal-title" id="rec-titre">Nouvelle macro</h2>
     <div id="rec-corps"></div>
     <div class="modal-actions" id="rec-actions"></div>
   </div>
@@ -321,6 +322,9 @@
   const NOM_MACRO = /^[a-z0-9][a-z0-9-]*$/;
   let nomsMacros = new Set();
   let suivi = null;
+  let etape = 'adresse';      // « adresse » puis « nom » (réseau reseaux/enregistrement.json)
+  let urlDefaut = '';         // baseUrl de config.json, lue sur GET /api/enregistrement
+  let adresseValidee = '';
 
   function ouvrirEnregistrement() {
     document.getElementById('rec-modal').classList.add('open');
@@ -347,9 +351,10 @@
       const n = e.actions || 0;
       corps.innerHTML = `<div class="rec-en-cours"><i class="fa-solid fa-circle" aria-hidden="true"></i>Enregistrement de ${esc(e.nom)}
           <span class="rec-compte">${n} action${n > 1 ? 's' : ''}</span></div>
-        <p class="modal-label">Faites la navigation dans le navigateur ouvert, puis terminez.</p>`;
-      actions.innerHTML = `<button class="btn btn-secondary" onclick="fermerEnregistrement()">Fermer</button>
-        <button class="btn btn-primary" onclick="terminerEnregistrement(this)"><i class="fa-solid fa-stop" aria-hidden="true"></i>Terminer</button>`;
+        <p class="modal-label">Faites la navigation dans le navigateur ouvert, puis arrêtez l'enregistrement.</p>`;
+      actions.innerHTML = `<button class="btn btn-secondary" title="Masquer cette fenêtre : l'enregistrement continue" onclick="fermerEnregistrement()">Masquer</button>
+        <button class="btn btn-danger" id="rec-stop" title="Arrêter l'enregistrement et écrire la macro" onclick="terminerEnregistrement(this)">
+          <i class="fa-solid fa-stop" aria-hidden="true"></i>Arrêter l'enregistrement</button>`;
       suivi = setTimeout(rafraichirEnregistrement, 1000);
       return;
     }
@@ -371,17 +376,63 @@
         <button class="btn btn-primary" onclick="afficherEnregistrement({ etat: 'aucun' }, true)">Recommencer</button>`;
       return;
     }
+    if (e.urlParDefaut) urlDefaut = e.urlParDefaut;
+    if (nouveau || etape === 'adresse' || !adresseValidee) { afficherAdresse(); return; }
+    afficherNom();
+  }
+
+  // Étape 1 : l'adresse à ouvrir, préremplie avec celle de WNeyeN (config.json), validée avant d'aller plus loin.
+  function afficherAdresse() {
+    const corps = document.getElementById('rec-corps'), actions = document.getElementById('rec-actions');
+    etape = 'adresse';
     corps.innerHTML = `
+      <div class="champ"><label for="rec-url">Adresse à ouvrir</label>
+        <input class="saisie" id="rec-url" value="${esc(adresseValidee || urlDefaut)}" autocomplete="off" spellcheck="false"
+          onkeydown="if (event.key === 'Enter') validerAdresseSaisie()" oninput="document.getElementById('rec-avert-url').textContent = ''">
+        <div class="avert" id="rec-avert-url"></div></div>
+      <p class="modal-label">Cette page s'ouvre dans le navigateur d'enregistrement, puis vos gestes sont enregistrés.</p>`;
+    actions.innerHTML = `<button class="btn btn-secondary" title="Annuler : ferme la fenêtre sans rien ouvrir" onclick="fermerEnregistrement()">
+        <i class="fa-solid fa-xmark" aria-hidden="true"></i>Annuler</button>
+      <button class="btn btn-primary" id="rec-valider" title="Valider l'adresse" onclick="validerAdresseSaisie()">
+        <i class="fa-solid fa-check" aria-hidden="true"></i>Valider</button>`;
+    const champ = document.getElementById('rec-url');
+    champ.focus(); champ.select();
+  }
+
+  /** Même règle que src/macros/adresse.ts : http(s) bien formée, « localhost:4329/app/ » lu comme http://. */
+  function controlerAdresse(saisie) {
+    const brut = String(saisie || '').trim();
+    if (!brut) return { ok: false, erreur: 'Adresse obligatoire' };
+    try {
+      const u = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(brut) ? brut : 'http://' + brut);
+      if (u.protocol !== 'http:' && u.protocol !== 'https:') return { ok: false, erreur: 'Adresse en http ou https seulement' };
+      return u.hostname ? { ok: true, url: u.href } : { ok: false, erreur: 'Adresse sans hôte' };
+    } catch (e) { return { ok: false, erreur: 'Adresse mal formée' }; }
+  }
+
+  function validerAdresseSaisie() {
+    const r = controlerAdresse(document.getElementById('rec-url').value);
+    if (!r.ok) { document.getElementById('rec-avert-url').textContent = r.erreur; return; }
+    adresseValidee = r.url;
+    afficherNom();
+  }
+
+  // Étape 2 : le nom de la macro ; « Retour » défait la validation de l'adresse.
+  function afficherNom() {
+    const corps = document.getElementById('rec-corps'), actions = document.getElementById('rec-actions');
+    etape = 'nom';
+    corps.innerHTML = `
+      <div class="champ"><label>Adresse à ouvrir</label><div class="adresse" id="rec-adresse-ok" style="white-space: normal; overflow-wrap: anywhere"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> ${esc(adresseValidee)}</div></div>
       <div class="champ"><label for="rec-nom">Nom</label>
         <input class="saisie" id="rec-nom" placeholder="ex. get-date-debut-contrat" autocomplete="off" oninput="verifierNom()">
         <div class="avert" id="rec-avert"></div></div>
       <div class="champ"><label for="rec-desc">Description</label>
         <input class="saisie" id="rec-desc" autocomplete="off"></div>
-      <div class="champ"><label for="rec-url">Adresse de départ</label>
-        <input class="saisie" id="rec-url" placeholder="celle de config.json" autocomplete="off"></div>
       <div id="rec-erreur"></div>`;
-    actions.innerHTML = `<button class="btn btn-secondary" onclick="fermerEnregistrement()">Fermer</button>
-      <button class="btn btn-primary" id="rec-go" onclick="commencerEnregistrement(this)"><i class="fa-solid fa-circle rec-point" aria-hidden="true"></i>Commencer</button>`;
+    actions.innerHTML = `<button class="btn btn-secondary" title="Retour : changer l'adresse à ouvrir" onclick="afficherAdresse()">
+        <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>Retour</button>
+      <button class="btn btn-primary" id="rec-go" title="Ouvrir l'adresse dans le navigateur et commencer l'enregistrement" onclick="commencerEnregistrement(this)">
+        <i class="fa-solid fa-circle rec-point" aria-hidden="true"></i>Commencer</button>`;
     document.getElementById('rec-nom').focus();
   }
 
@@ -402,7 +453,7 @@
     try {
       const res = await fetch('/api/enregistrement', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ nom: valeur('rec-nom'), description: valeur('rec-desc'), url: valeur('rec-url') }),
+        body: JSON.stringify({ nom: valeur('rec-nom'), description: valeur('rec-desc'), url: adresseValidee }),
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || `HTTP ${res.status}`);

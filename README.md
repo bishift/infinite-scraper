@@ -312,7 +312,7 @@ sont facultatives ; valeurs par défaut issues de `src/config.ts` :
 
 | Clé | Défaut | Usage réel dans le code |
 |-----|--------|-------------------------|
-| `baseUrl` | `http://localhost:3000` | URL de départ de `record` et de `map` sans argument. Les macros contiennent leurs propres URL absolues. |
+| `baseUrl` | `http://localhost:4329/app/` (WNeyeN ; variable `AIS_URL_APP`) | URL de départ de `record` et de `map` sans argument. Les macros contiennent leurs propres URL absolues. |
 | `headless` | `false` | En pratique sans effet : `run` et l'API forcent `headless = !headed` (donc invisible par défaut), `record` et le MCP forcent un navigateur visible, `map` suit `--headed`. |
 | `sessionName` | `default` | Nom du fichier de session `sessions/<nom>.json` restauré et resauvegardé à chaque exécution. |
 | `outputDir` | `./output` | Dossier des résultats de `run --batch`. |

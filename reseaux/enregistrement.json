@@ -1,0 +1,48 @@
+{
+ "titre": "Nouvelle macro : demander l'adresse, valider, ouvrir, enregistrer, arrêter",
+ "sens": "LR",
+ "places": [
+  {"id": "repos", "nom": "aucun enregistrement", "jeton": 1,
+   "detail": ["bouton « Nouvelle macro » (icône + infobulle) visible dans le tableau de bord"]},
+  {"id": "adresse", "nom": "la fenêtre demande l'adresse à ouvrir", "jeton": 0,
+   "detail": ["champ prérempli avec l'adresse de WNeyeN (config.json, baseUrl)", "boutons « Valider » et « Annuler »"]},
+  {"id": "nom", "nom": "l'adresse est valide, la fenêtre demande le nom", "jeton": 0,
+   "detail": ["adresse affichée, bouton « Retour » (défait la validation), bouton « Commencer »"]},
+  {"id": "ouverture", "nom": "le navigateur d'enregistrement s'ouvre", "jeton": 0,
+   "detail": ["! une roue tourne depuis le clic sur « Commencer » jusqu'à l'événement d'ouverture ou d'échec"]},
+  {"id": "enregistre", "nom": "enregistrement en cours", "jeton": 0,
+   "detail": ["pastille rouge « Enregistrement de <nom> », compteur d'actions", "! visible jusqu'à l'arrêt ; bouton « Arrêter l'enregistrement »"]},
+  {"id": "termine", "nom": "enregistrement terminé", "jeton": 0,
+   "detail": ["macro écrite (étapes, paramètres) ou « aucune action enregistrée »"]},
+  {"id": "erreur", "nom": "l'ouverture ou l'enregistrement a échoué", "jeton": 0,
+   "detail": ["message d'erreur, bouton « Recommencer »"]}
+ ],
+ "transitions": [
+  {"id": "cliquer_nouvelle", "nom": "clic sur « Nouvelle macro »"},
+  {"id": "annuler_adresse", "nom": "« Annuler » ou Échap : le geste de retour de la fenêtre"},
+  {"id": "valider_adresse", "nom": "« Valider » avec une adresse http(s) bien formée"},
+  {"id": "retour_adresse", "nom": "« Retour » : redemande l'adresse (défait la validation)"},
+  {"id": "commencer", "nom": "« Commencer » avec un nom valide : POST /api/enregistrement"},
+  {"id": "ouvert", "nom": "le navigateur est ouvert et la page de départ demandée"},
+  {"id": "echec_ouverture", "nom": "le navigateur ne s'ouvre pas"},
+  {"id": "arreter", "nom": "« Arrêter l'enregistrement », bouton Stop de la barre, ou fermeture de l'onglet"},
+  {"id": "echec_enreg", "nom": "le navigateur plante pendant l'enregistrement"},
+  {"id": "fermer_termine", "nom": "« Fermer » après la fin : retour au repos"},
+  {"id": "recommencer", "nom": "« Recommencer » après une erreur : retour au repos"}
+ ],
+ "arcs": [
+  ["repos", "cliquer_nouvelle"], ["cliquer_nouvelle", "adresse"],
+  ["adresse", "annuler_adresse"], ["annuler_adresse", "repos"],
+  ["adresse", "valider_adresse"], ["valider_adresse", "nom"],
+  ["nom", "retour_adresse"], ["retour_adresse", "adresse"],
+  ["nom", "commencer"], ["commencer", "ouverture"],
+  ["ouverture", "ouvert"], ["ouvert", "enregistre"],
+  ["ouverture", "echec_ouverture"], ["echec_ouverture", "erreur"],
+  ["enregistre", "arreter"], ["arreter", "termine"],
+  ["enregistre", "echec_enreg"], ["echec_enreg", "erreur"],
+  ["termine", "fermer_termine"], ["fermer_termine", "repos"],
+  ["erreur", "recommencer"], ["recommencer", "repos"]
+ ],
+ "note": "Un seul enregistrement à la fois (le serveur répond 409 sinon). Une adresse mal formée ne quitte pas « adresse » : aucune transition ne la fait passer, le message reste sous le champ. Page rechargée pendant « enregistre » : la fenêtre se rouvre dans cette place, relue sur GET /api/enregistrement.",
+ "trouve": "Une première version avait une seule transition de retour au repos alimentée par deux places (fin et erreur) : le vérificateur l'a lue comme une jointure qui exige les deux jetons, donc jamais franchissable, et la fin comme l'erreur étaient des impasses. Il faut une transition par sortie. Il confirme aussi que « adresse » a sa sortie d'annulation et « nom » son retour, ce qui est le geste de défaire de la règle d'or 6."
+}
