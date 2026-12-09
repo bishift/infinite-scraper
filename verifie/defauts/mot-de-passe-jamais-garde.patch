@@ -1,0 +1,13 @@
+diff --git a/src/params/inferrer.ts b/src/params/inferrer.ts
+index d205a92..47f1391 100644
+--- a/src/params/inferrer.ts
++++ b/src/params/inferrer.ts
+@@ -164,7 +164,7 @@ export function inferStepsFromEvents(events: RawRecordedEvent[]): {
+ 
+       case 'fill': {
+         // (RD-0597) a password is never recorded: a parameter without example, asked at replay
+-        if (event.secret) {
++        if (event.secret && false) {
+           const existant = steps.findIndex((s) => s.action === 'fill' && (s as FillStep).selector === event.selector);
+           const nom = getOrCreateParamName(event.selector, event.label ?? 'password', paramNames, fieldCounters);
+           upsertParameter(parameters, { name: nom, label: event.label ?? 'Password', type: 'string' });

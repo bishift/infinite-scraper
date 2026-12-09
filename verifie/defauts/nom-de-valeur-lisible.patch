@@ -1,0 +1,13 @@
+diff --git a/src/params/inferrer.ts b/src/params/inferrer.ts
+index d205a92..5bf46bc 100644
+--- a/src/params/inferrer.ts
++++ b/src/params/inferrer.ts
+@@ -422,7 +422,7 @@ export function nomDeValeur(event: Pick<RawRecordedEvent, 'label' | 'id' | 'cibl
+     ?? court(event.cible?.par !== 'css' ? event.cible?.nom : null)
+     ?? (event.id ? event.id.replace(/-static$/, '').replace(/-/g, ' ') : null)
+     ?? court(event.text);
+-  if (!source) return 'value';
++  if (!source) return (event as any).selector ? String((event as any).selector).replace(/[^a-z0-9]/gi, '_').replace(/_+/g, '_').toLowerCase() : 'value';
+   const k = labelToParamName(source.normalize('NFD').replace(/[̀-ͯ]/g, ''));
+   return k === 'field' ? 'value' : k.slice(0, 40).replace(/_+$/, '');
+ }

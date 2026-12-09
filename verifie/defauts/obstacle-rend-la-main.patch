@@ -1,0 +1,13 @@
+diff --git a/src/scenarios/jeu.ts b/src/scenarios/jeu.ts
+index 5711ad0..3880ddf 100644
+--- a/src/scenarios/jeu.ts
++++ b/src/scenarios/jeu.ts
+@@ -127,7 +127,7 @@ async function deroule(m: MacroDefinition & { page: string }, mode: Mode, config
+       },
+       apresEtape: async () => {
+         const o = classe(await releve(page, null));
+-        if (o && (o.sorte === 'captcha' || o.sorte === 'defi')) throw new ObstacleRencontre(o.fournisseur ? `a ${o.fournisseur} challenge` : o.sorte === 'captcha' ? 'a CAPTCHA' : 'an anti-robot challenge');
++        if (o && (o.sorte === 'captcha')) throw new ObstacleRencontre(o.fournisseur ? `a ${o.fournisseur} challenge` : o.sorte === 'captcha' ? 'a CAPTCHA' : 'an anti-robot challenge');
+       },
+     });
+     // what must be true at the end

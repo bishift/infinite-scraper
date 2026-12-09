@@ -1,0 +1,66 @@
+# fin-apres-creneau : vue échouer sur un défaut planté, le 2026-12-09T10:45:49.242Z
+# témoin sans le défaut : code 0
+# avec le défaut : code 1
+
+## le défaut
+diff --git a/src/scenarios/jeu.ts b/src/scenarios/jeu.ts
+index 5711ad0..505fc06 100644
+--- a/src/scenarios/jeu.ts
++++ b/src/scenarios/jeu.ts
+@@ -72,7 +72,7 @@ export function joue(nom: string, mode: Mode, config: AppConfig, opts: { params?
+   // says it ended: a new play asked on that event is never refused (found by tests/scenarios.test.js)
+   void deroule(m, mode, config, pas, opts.params)
+     .catch((err): Resultat => ({ date: new Date().toISOString(), mode, statut: 'echoue', erreur: err instanceof Error ? err.message : String(err) }))
+-    .then((resultat) => { rendCreneau(o); pose({ etat: 'fini', nom, mode, total, resultat }); });
++    .then((resultat) => { pose({ etat: 'fini', nom, mode, total, resultat }); setTimeout(() => rendCreneau(o), 300); });
+   return { ok: true };
+ }
+
+## la sortie
+TAP version 13
+# [play] Step 1/3: navigate
+#   [play] navigate → http://127.0.0.1:29998/livres.html
+# [play] Step 2/3: fill
+#   [play] fill the field "Name" = "Dupont"
+# [play] Step 3/3: click
+#   [play] click the button "Add"
+# [browser] Saving session: essai-scenarios
+# Subtest: verification-avec-images : a saved scenario passes, then fails on the changed step with the pages before and after it
+not ok 1 - verification-avec-images : a saved scenario passes, then fails on the changed step with the pages before and after it
+  ---
+  duration_ms: 4674.1243
+  location: 'C:\\Users\\huefr\\AppData\\Local\\Temp\\propriete-rouge-f33fb9dc\\tests\\scenarios.test.js:154:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    a play asked when the last one said it ended is accepted
+    + actual - expected
+    
+      {
+    +   code: 409,
+    +   erreur: 'The scenario "Add a book" is being checked: wait for its end or stop it.',
+    +   ok: false
+    -   ok: true
+      }
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    ok: true
+  actual:
+    ok: false
+    code: 409
+    erreur: 'The scenario "Add a book" is being checked: wait for its end or stop it.'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (C:\Users\huefr\AppData\Local\Temp\propriete-rouge-f33fb9dc\tests\scenarios.test.js:182:10)
+    async Test.run (node:internal/test_runner/test:935:9)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 7225.0986

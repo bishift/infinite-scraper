@@ -1,0 +1,13 @@
+diff --git a/src/scenarios/jeu.ts b/src/scenarios/jeu.ts
+index 5711ad0..55a36d3 100644
+--- a/src/scenarios/jeu.ts
++++ b/src/scenarios/jeu.ts
+@@ -151,7 +151,7 @@ async function deroule(m: MacroDefinition & { page: string }, mode: Mode, config
+       const obstacle = err.cause instanceof ObstacleRencontre;
+       fin({
+         statut: obstacle ? 'obstacle' : 'echoue', etape: err.etape, phrase: phraseDe(m, pas, err.etape),
+-        erreur: err.cause.message.split('\n')[0], avant: image('avant', avant), apres: image('apres', apres),
++        erreur: err.cause.message.split('\n')[0], avant: image('avant', avant), apres: undefined,
+         obstacle: obstacle ? (err.cause as ObstacleRencontre).quoi : undefined,
+       });
+     } else {

@@ -1,0 +1,60 @@
+# verification-avec-images : vue échouer sur un défaut planté, le 2026-12-09T10:45:09.194Z
+# témoin sans le défaut : code 0
+# avec le défaut : code 1
+
+## le défaut
+diff --git a/src/scenarios/jeu.ts b/src/scenarios/jeu.ts
+index 5711ad0..55a36d3 100644
+--- a/src/scenarios/jeu.ts
++++ b/src/scenarios/jeu.ts
+@@ -151,7 +151,7 @@ async function deroule(m: MacroDefinition & { page: string }, mode: Mode, config
+       const obstacle = err.cause instanceof ObstacleRencontre;
+       fin({
+         statut: obstacle ? 'obstacle' : 'echoue', etape: err.etape, phrase: phraseDe(m, pas, err.etape),
+-        erreur: err.cause.message.split('\n')[0], avant: image('avant', avant), apres: image('apres', apres),
++        erreur: err.cause.message.split('\n')[0], avant: image('avant', avant), apres: undefined,
+         obstacle: obstacle ? (err.cause as ObstacleRencontre).quoi : undefined,
+       });
+     } else {
+
+## la sortie
+TAP version 13
+# [play] Step 1/3: navigate
+#   [play] navigate → http://127.0.0.1:29646/livres.html
+# [play] Step 2/3: fill
+#   [play] fill the field "Name" = "Dupont"
+# [play] Step 3/3: click
+#   [play] click the button "Add"
+# [browser] Saving session: essai-scenarios
+# [browser] Restoring session: essai-scenarios
+# [play] Step 1/3: navigate
+#   [play] navigate → http://127.0.0.1:29646/livres.html
+# [play] Step 2/3: fill
+#   [play] fill the field "Name" = "Dupont"
+# [play] Step 3/3: click
+# [browser] Saving session: essai-scenarios
+# Subtest: verification-avec-images : a saved scenario passes, then fails on the changed step with the pages before and after it
+not ok 1 - verification-avec-images : a saved scenario passes, then fails on the changed step with the pages before and after it
+  ---
+  duration_ms: 17059.1156
+  location: 'C:\\Users\\huefr\\AppData\\Local\\Temp\\propriete-rouge-a1c0397a\\tests\\scenarios.test.js:154:1'
+  failureType: 'testCodeFailure'
+  error: 'picture undefined'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (C:\Users\huefr\AppData\Local\Temp\propriete-rouge-a1c0397a\tests\scenarios.test.js:187:76)
+    async Test.run (node:internal/test_runner/test:935:9)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 20150.2623

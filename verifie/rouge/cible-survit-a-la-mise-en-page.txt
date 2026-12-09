@@ -1,0 +1,83 @@
+# cible-survit-a-la-mise-en-page : vue échouer sur un défaut planté, le 2026-12-09T10:44:14.532Z
+# témoin sans le défaut : code 0
+# avec le défaut : code 1
+
+## le défaut
+diff --git a/src/params/inferrer.ts b/src/params/inferrer.ts
+index d205a92..0db65df 100644
+--- a/src/params/inferrer.ts
++++ b/src/params/inferrer.ts
+@@ -92,7 +92,7 @@ export function inferStepsFromEvents(events: RawRecordedEvent[]): {
+ 
+   for (const event of events) {
+     // (RD-0597) the target by role and label travels with each step; old events without it give the same steps as before
+-    const avecCible = <T extends ActionStep>(step: T): T => (event.cible && event.cible.par !== 'css' ? { ...step, cible: event.cible } : step);
++    const avecCible = <T extends ActionStep>(step: T): T => step;
+     switch (event.type) {
+       case 'stop':
+         break; // sentinel only, not a recordable step
+
+## la sortie
+TAP version 13
+# Subtest: cible-par-role : a target is named by role and label, a value by its label or nearest heading
+ok 1 - cible-par-role : a target is named by role and label, a value by its label or nearest heading
+  ---
+  duration_ms: 647.1986
+  ...
+# Subtest: cible-survit-a-la-mise-en-page : steps recorded on one layout replay on another; the CSS paths alone do not
+not ok 2 - cible-survit-a-la-mise-en-page : steps recorded on one layout replay on another; the CSS paths alone do not
+  ---
+  duration_ms: 1451.1502
+  location: 'C:\\Users\\huefr\\AppData\\Local\\Temp\\propriete-rouge-caf6fe39\\tests\\scenarios.test.js:80:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    [{"action":"navigate","url":"http://127.0.0.1:29482/v1.html"},{"action":"fill","selector":"#n","label":"Name","value":"{{name}}","description":"Name"},{"action":"click","selector":"div:nth-of-type(2) > div > button > span","label":null}]
+    + actual - expected
+    
+      [
+        [
+          'fill',
+    +     undefined,
+    +     undefined
+    -     'textbox',
+    -     'Name'
+        ],
+        [
+          'click',
+    +     undefined,
+    +     undefined
+    -     'button',
+    -     'Add'
+        ]
+      ]
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0:
+      0: 'fill'
+      1: 'textbox'
+      2: 'Name'
+    1:
+      0: 'click'
+      1: 'button'
+      2: 'Add'
+  actual:
+    0:
+      0: 'fill'
+    1:
+      0: 'click'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (C:\Users\huefr\AppData\Local\Temp\propriete-rouge-caf6fe39\tests\scenarios.test.js:97:10)
+    async Test.run (node:internal/test_runner/test:935:9)
+    async Test.processPendingSubtests (node:internal/test_runner/test:633:7)
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 1
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3941.7524

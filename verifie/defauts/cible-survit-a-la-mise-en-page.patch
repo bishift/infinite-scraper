@@ -1,0 +1,13 @@
+diff --git a/src/params/inferrer.ts b/src/params/inferrer.ts
+index d205a92..0db65df 100644
+--- a/src/params/inferrer.ts
++++ b/src/params/inferrer.ts
+@@ -92,7 +92,7 @@ export function inferStepsFromEvents(events: RawRecordedEvent[]): {
+ 
+   for (const event of events) {
+     // (RD-0597) the target by role and label travels with each step; old events without it give the same steps as before
+-    const avecCible = <T extends ActionStep>(step: T): T => (event.cible && event.cible.par !== 'css' ? { ...step, cible: event.cible } : step);
++    const avecCible = <T extends ActionStep>(step: T): T => step;
+     switch (event.type) {
+       case 'stop':
+         break; // sentinel only, not a recordable step

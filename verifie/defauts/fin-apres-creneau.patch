@@ -1,0 +1,13 @@
+diff --git a/src/scenarios/jeu.ts b/src/scenarios/jeu.ts
+index 5711ad0..505fc06 100644
+--- a/src/scenarios/jeu.ts
++++ b/src/scenarios/jeu.ts
+@@ -72,7 +72,7 @@ export function joue(nom: string, mode: Mode, config: AppConfig, opts: { params?
+   // says it ended: a new play asked on that event is never refused (found by tests/scenarios.test.js)
+   void deroule(m, mode, config, pas, opts.params)
+     .catch((err): Resultat => ({ date: new Date().toISOString(), mode, statut: 'echoue', erreur: err instanceof Error ? err.message : String(err) }))
+-    .then((resultat) => { rendCreneau(o); pose({ etat: 'fini', nom, mode, total, resultat }); });
++    .then((resultat) => { pose({ etat: 'fini', nom, mode, total, resultat }); setTimeout(() => rendCreneau(o), 300); });
+   return { ok: true };
+ }
+ 

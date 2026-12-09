@@ -1,0 +1,53 @@
+# nom-de-valeur-lisible : vue échouer sur un défaut planté, le 2026-12-09T10:43:05.155Z
+# témoin sans le défaut : code 0
+# avec le défaut : code 1
+
+## le défaut
+diff --git a/src/params/inferrer.ts b/src/params/inferrer.ts
+index d205a92..5bf46bc 100644
+--- a/src/params/inferrer.ts
++++ b/src/params/inferrer.ts
+@@ -422,7 +422,7 @@ export function nomDeValeur(event: Pick<RawRecordedEvent, 'label' | 'id' | 'cibl
+     ?? court(event.cible?.par !== 'css' ? event.cible?.nom : null)
+     ?? (event.id ? event.id.replace(/-static$/, '').replace(/-/g, ' ') : null)
+     ?? court(event.text);
+-  if (!source) return 'value';
++  if (!source) return (event as any).selector ? String((event as any).selector).replace(/[^a-z0-9]/gi, '_').replace(/_+/g, '_').toLowerCase() : 'value';
+   const k = labelToParamName(source.normalize('NFD').replace(/[̀-ͯ]/g, ''));
+   return k === 'field' ? 'value' : k.slice(0, 40).replace(/_+$/, '');
+ }
+
+## la sortie
+TAP version 13
+# Subtest: nom-de-valeur-lisible : an extracted value is never named after its CSS path
+not ok 1 - nom-de-valeur-lisible : an extracted value is never named after its CSS path
+  ---
+  duration_ms: 580.0096
+  location: 'C:\\Users\\huefr\\AppData\\Local\\Temp\\propriete-rouge-67e4e1a1\\tests\\scenarios.test.js:112:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + 'div_div_div_nth_of_type_2_span'
+    - 'value'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'value'
+  actual: 'div_div_div_nth_of_type_2_span'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (C:\Users\huefr\AppData\Local\Temp\propriete-rouge-67e4e1a1\tests\scenarios.test.js:118:10)
+    Test.runInAsyncScope (node:async_hooks:211:14)
+    Test.run (node:internal/test_runner/test:934:25)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3395.772

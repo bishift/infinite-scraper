@@ -1,0 +1,13 @@
+diff --git a/src/macros/learner.ts b/src/macros/learner.ts
+index ea58494..80e6dd2 100644
+--- a/src/macros/learner.ts
++++ b/src/macros/learner.ts
+@@ -43,7 +43,7 @@ export interface Enregistrement {
+ 
+ /** (RD-0597) An event from a CAPTCHA frame (reCAPTCHA grid, hCaptcha, Turnstile): a challenge is never recorded. */
+ export function vientDUnCaptcha(event: RawRecordedEvent): boolean {
+-  return CADRES_CAPTCHA.some(([re]) => re.test(event.url || ''));
++  return false && CADRES_CAPTCHA.some(([re]) => re.test(event.url || ''));
+ }
+ 
+ /** Nom de macro accepté : il devient le nom du fichier data/macros/<nom>.json. */

@@ -1,0 +1,55 @@
+# obstacle-rend-la-main : vue échouer sur un défaut planté, le 2026-12-09T10:49:08.854Z
+# témoin sans le défaut : code 0
+# avec le défaut : code 1
+
+## le défaut
+diff --git a/src/scenarios/jeu.ts b/src/scenarios/jeu.ts
+index 5711ad0..3880ddf 100644
+--- a/src/scenarios/jeu.ts
++++ b/src/scenarios/jeu.ts
+@@ -127,7 +127,7 @@ async function deroule(m: MacroDefinition & { page: string }, mode: Mode, config
+       },
+       apresEtape: async () => {
+         const o = classe(await releve(page, null));
+-        if (o && (o.sorte === 'captcha' || o.sorte === 'defi')) throw new ObstacleRencontre(o.fournisseur ? `a ${o.fournisseur} challenge` : o.sorte === 'captcha' ? 'a CAPTCHA' : 'an anti-robot challenge');
++        if (o && (o.sorte === 'captcha')) throw new ObstacleRencontre(o.fournisseur ? `a ${o.fournisseur} challenge` : o.sorte === 'captcha' ? 'a CAPTCHA' : 'an anti-robot challenge');
+       },
+     });
+     // what must be true at the end
+
+## la sortie
+TAP version 13
+# [play] Step 1/1: navigate
+#   [play] navigate → http://127.0.0.1:31046/defi.html
+# [browser] Saving session: essai-scenarios
+# Subtest: obstacle-rend-la-main : a challenge page ends the check with « obstacle », never passed
+not ok 1 - obstacle-rend-la-main : a challenge page ends the check with « obstacle », never passed
+  ---
+  duration_ms: 3433.939
+  location: 'C:\\Users\\huefr\\AppData\\Local\\Temp\\propriete-rouge-f2c1dd63\\tests\\scenarios.test.js:192:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    {"date":"2026-12-09T10:49:05.193Z","mode":"verifie","duree":1627,"statut":"passe"}
+    + actual - expected
+    
+    + 'passe'
+    - 'obstacle'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'obstacle'
+  actual: 'passe'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (C:\Users\huefr\AppData\Local\Temp\propriete-rouge-f2c1dd63\tests\scenarios.test.js:201:10)
+    async Test.run (node:internal/test_runner/test:935:9)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 6018.7027
