@@ -7,6 +7,7 @@ import macrosRouter from './routes/macros.js';
 import pagesRouter from './routes/pages.js';
 import cacheRouter from './routes/cache.js';
 import enregistrementRouter from './routes/enregistrement.js';
+import scenariosRouter from './routes/scenarios.js';
 import { buildOpenApiSpec } from './openapi.js';
 import { pageEtat, verifierInstallation } from './etat.js';
 import { pageDoc, pagePlan, pageTableau } from '../doc/pages.js';
@@ -57,6 +58,7 @@ export function startServer(port: number = 4000): void {
   app.use('/api/pages', pagesRouter);
   app.use('/api/cache', cacheRouter);
   app.use('/api/enregistrement', enregistrementRouter);
+  app.use('/api/scenarios', scenariosRouter);   // (RD-0597) the scenarios of a page, for Eagle Eye
 
   // Toute autre adresse : tableau de bord
   app.get('/{*path}', tableau);

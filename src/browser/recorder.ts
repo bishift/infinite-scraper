@@ -11,7 +11,9 @@ export interface RecorderOptions {
 
 // ─── Injected script (runs inside the browser) ───────────────────────────────
 // Stored in injected-script.js for syntax highlighting. Copied to dist/ by postbuild.
-const INJECTED_SCRIPT = fs.readFileSync(path.join(__dirname, 'injected-script.js'), 'utf8');
+// (RD-0597) cible-script.js comes first: it names each target by role and label (window.__scraperCible__)
+const INJECTED_SCRIPT = fs.readFileSync(path.join(__dirname, 'cible-script.js'), 'utf8') + '\n'
+  + fs.readFileSync(path.join(__dirname, 'injected-script.js'), 'utf8');
 
 
 // ─── Attach recorder to a browser context + page ─────────────────────────────

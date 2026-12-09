@@ -314,8 +314,18 @@
     }
   }
 
-  function setExtractMode(active) {
+  // (RD-0597) the same pick mode serves two purposes: read a value (extract) or mark what must be true at the end (expect)
+  let extractKind = 'extract';
+  function setExtractMode(active, kind) {
     extractMode = active;
+    extractKind = active ? (kind || 'extract') : 'extract';
+    const expectBtn = document.getElementById('__scraper_expect_btn__');
+    if (expectBtn) {
+      const on = active && extractKind === 'expect';
+      expectBtn.textContent = on ? '✔ Click what must be true…' : '✔ Expect';
+      expectBtn.style.background = on ? '#f59e0b' : '#065f46';
+      expectBtn.style.color = on ? '#000' : '#d1fae5';
+    }
     if (active && tableCapture) {
       // cancel table capture if switching to single-value extract
       tableCapture = null;
@@ -327,9 +337,10 @@
     const btn = document.getElementById('__scraper_capture_btn__');
     if (!btn) return;
     if (active) {
-      btn.textContent = '🎯 Click any element…';
-      btn.style.background = '#f59e0b';
-      btn.style.color = '#000';
+      const lit = extractKind === 'extract';
+      btn.textContent = lit ? '🎯 Click any element…' : '🎯 Capture value';
+      btn.style.background = lit ? '#f59e0b' : '#6c63ff';
+      btn.style.color = lit ? '#000' : '#fff';
       document.body.style.cursor = 'crosshair';
     } else {
       btn.textContent = '🎯 Capture value';
@@ -386,7 +397,22 @@
 
     btn.addEventListener('click', function (e) {
       e.stopPropagation();
-      setExtractMode(!extractMode);
+      setExtractMode(!(extractMode && extractKind === 'extract'), 'extract');
+    });
+
+    // (RD-0597) mark what must be true at the end of the scenario: click this, then the text or element on the page
+    const expectBtn = document.createElement('button');
+    expectBtn.id = '__scraper_expect_btn__';
+    expectBtn.textContent = '✔ Expect';
+    expectBtn.style.cssText = [
+      'padding:5px 12px', 'border:none', 'border-radius:6px',
+      'background:#065f46', 'color:#d1fae5', 'font-size:12px',
+      'font-weight:600', 'cursor:pointer', 'transition:opacity .15s',
+    ].join(';');
+    expectBtn.title = 'Mark what must be true at the end: click this, then the text or element that must be there';
+    expectBtn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      setExtractMode(!(extractMode && extractKind === 'expect'), 'expect');
     });
 
     const stopBtn = document.createElement('button');
@@ -397,11 +423,11 @@
       'background:#374151', 'color:#f87171', 'font-size:12px',
       'font-weight:600', 'cursor:pointer', 'transition:opacity .15s',
     ].join(';');
-    stopBtn.title = 'Stop recording and save the macro';
+    stopBtn.title = 'Stop recording (a macro is saved at once; a scenario goes to its review in Eagle Eye)';
 
     stopBtn.addEventListener('click', function (e) {
       e.stopPropagation();
-      stopBtn.textContent = '✅ Saved';
+      stopBtn.textContent = '✅ Stopped';
       stopBtn.style.background = '#064e3b';
       stopBtn.style.color = '#34d399';
       stopBtn.disabled = true;
@@ -490,6 +516,7 @@
     toolbar.appendChild(label);
     toolbar.appendChild(pauseBtn);
     toolbar.appendChild(btn);
+    toolbar.appendChild(expectBtn);
     toolbar.appendChild(tableBtn);
     toolbar.appendChild(stopBtn);
     document.body.appendChild(toolbar);
@@ -532,14 +559,21 @@
   function capture(type, el, override) {
     const tag = el.tagName.toLowerCase();
     const selector = buildSelector(el);
-    const label = getLabel(el);
-    const value = override !== undefined ? override
+    // (RD-0597) a value read on the page is named by its label or the nearest heading, never by its CSS path
+    const lu = type === 'extract' || type === 'expect';
+    const label = getLabel(el) || (lu && window.__scraperNomValeur__ ? window.__scraperNomValeur__(el) : null);
+    // (RD-0597) a password is never recorded: the step says "type the password" and the replay asks for it
+    const secret = tag === 'input' && (el.type || '').toLowerCase() === 'password';
+    const value = secret ? null : override !== undefined ? override
       : el.value !== undefined ? el.value
         : el.textContent
           ? el.textContent.trim()
           : null;
 
     const text = ((el.innerText || el.textContent || '').trim().slice(0, 200)) || null;
+    // (RD-0597) the target by role and label, as Playwright codegen names it; the CSS path stays as the fallback
+    let cible;
+    try { cible = window.__scraperCible__ ? window.__scraperCible__(el) : undefined; } catch (err) { cible = undefined; }
     window.__scraperCapture__({
       type,
       url: window.location.href,
@@ -550,6 +584,8 @@
       value: value,
       label,
       text,
+      cible,
+      secret: secret || undefined,
       timestamp: Date.now(),
     });
   }
@@ -563,6 +599,7 @@
     if (!['input', 'textarea'].includes(tag)) return;
     const type = (el.type || '').toLowerCase();
     if (['checkbox', 'radio', 'submit', 'button', 'file', 'image', 'reset'].includes(type)) return;
+    if (el.closest('#__scraper_toolbar__, #__scraper_table_panel__')) return;
 
     const selector = buildSelector(el);
     if (fillDebounce.has(selector)) clearTimeout(fillDebounce.get(selector));
@@ -739,7 +776,7 @@
       // Flash green to confirm
       el.style.outline = '3px solid #34d399';
       setTimeout(() => { el.style.outline = ''; }, 800);
-      capture('extract', el);
+      capture(extractKind, el);
       setExtractMode(false);
       return;
     }

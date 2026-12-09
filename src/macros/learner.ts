@@ -4,6 +4,8 @@ import { launchBrowser } from '../browser/launcher.js';
 import { inferStepsFromEvents } from '../params/inferrer.js';
 import { loadMacro, saveMacro } from './store.js';
 import { creerFiltrePause } from './pause.js';
+import type { Page } from 'playwright';
+import { CADRES_CAPTCHA } from '../mcp/obstacles.js';
 
 export interface LearnOptions {
   name: string;
@@ -14,7 +16,14 @@ export interface LearnOptions {
   onEvent?: (event: RawRecordedEvent, total: number) => void;
   /** Appelé quand la pause change (depuis la barre du navigateur) : vrai = en pause. */
   onPause?: (enPause: boolean) => void;
+  /** (RD-0597) A scenario's draft: the steps are kept for review, nothing is written at the end. */
+  sansSauver?: boolean;
+  /** (RD-0597) Benches only: the recording browser runs without a window (INFINITE_SCRAPER_SANS_FENETRE=1). */
+  sansFenetre?: boolean;
 }
+
+/** (RD-0597) What the last page showed when the recording stopped: the machine proposes checks from it. */
+export interface DernierePage { url: string; titre: string; titrePrincipal: string | null }
 
 /** Enregistrement en cours : arreter() le termine ; termine donne la macro enregistrée (null si aucune action). */
 export interface Enregistrement {
@@ -24,6 +33,17 @@ export interface Enregistrement {
   reprendre: () => void;
   enPause: () => boolean;
   termine: Promise<MacroDefinition | null>;
+  /** (RD-0597) The events kept so far (the draft is rebuilt from them on every read). */
+  evenements: () => RawRecordedEvent[];
+  /** (RD-0597) Actions done inside a CAPTCHA frame: never recorded, counted so the person is told. */
+  captchaIgnores: () => number;
+  /** (RD-0597) Read just before the browser closes; null before the end or if the page was already gone. */
+  dernierePage: () => DernierePage | null;
+}
+
+/** (RD-0597) An event from a CAPTCHA frame (reCAPTCHA grid, hCaptcha, Turnstile): a challenge is never recorded. */
+export function vientDUnCaptcha(event: RawRecordedEvent): boolean {
+  return CADRES_CAPTCHA.some(([re]) => re.test(event.url || ''));
 }
 
 /** Nom de macro accepté : il devient le nom du fichier data/macros/<nom>.json. */
@@ -42,12 +62,14 @@ export async function demarrerEnregistrement(opts: LearnOptions): Promise<Enregi
   const description = opts.description || loadMacro(name)?.description || `Macro: ${name}`;
 
   const evenements: RawRecordedEvent[] = [];
+  let captcha = 0;
+  let derniere: DernierePage | null = null;
   const filtre = creerFiltrePause();
   let arreter!: () => void;
   const arret = new Promise<void>((resolve) => { arreter = resolve; });
 
   const session = await launchBrowser({
-    config: { ...config, headless: false },
+    config: { ...config, headless: opts.sansFenetre === true },
     record: true,
     recorderOptions: {
       etat: () => ({ enPause: filtre.enPause() }),
@@ -56,6 +78,7 @@ export async function demarrerEnregistrement(opts: LearnOptions): Promise<Enregi
         if (event.type === 'pause') { filtre.basculer(); opts.onPause?.(filtre.enPause()); return; }
         if (event.type === 'etat') return;
         if (!filtre.accepte(event)) return;
+        if (event.type !== 'navigate' && vientDUnCaptcha(event)) { captcha++; return; }
         evenements.push(event);
         opts.onEvent?.(event, evenements.length);
       },
@@ -77,13 +100,15 @@ export async function demarrerEnregistrement(opts: LearnOptions): Promise<Enregi
     await arret;
     // Laisse arriver les saisies encore en attente (debounce du script injecté)
     await new Promise((r) => setTimeout(r, 600));
-    const { steps, parameters } = inferStepsFromEvents(evenements);
+    derniere = await lisDernierePage(session.page);
+    const { steps, parameters, checks } = inferStepsFromEvents(evenements);
     let macro: MacroDefinition | null = null;
     if (steps.length > 0) {
       const existing = loadMacro(name);
       const now = new Date().toISOString();
       macro = { name, description, createdAt: existing?.createdAt ?? now, updatedAt: now, parameters, steps };
-      saveMacro(macro);
+      if (checks.length > 0) macro.checks = checks;
+      if (!opts.sansSauver) saveMacro(macro);
     }
     await session.close().catch(() => undefined);
     return macro;
@@ -97,7 +122,23 @@ export async function demarrerEnregistrement(opts: LearnOptions): Promise<Enregi
       void cadre.evaluate((p) => (window as any).__scraperMajPause__?.(p), enPause).catch(() => undefined);
     }
   };
-  return { arreter, termine, pause: () => regler(true), reprendre: () => regler(false), enPause: filtre.enPause };
+  return {
+    arreter, termine, pause: () => regler(true), reprendre: () => regler(false), enPause: filtre.enPause,
+    evenements: () => evenements.slice(), captchaIgnores: () => captcha, dernierePage: () => derniere,
+  };
+}
+
+/** (RD-0597) The address, title and main heading of the page when the recording stops; null if it is already closed. */
+async function lisDernierePage(page: Page): Promise<DernierePage | null> {
+  if (page.isClosed()) return null;
+  try {
+    const titrePrincipal = await page.evaluate(() => {
+      const h = document.querySelector('h1') || document.querySelector('[role="heading"][aria-level="1"]');
+      const t = h ? (h.textContent || '').replace(/\s+/g, ' ').trim() : '';
+      return t || null;
+    });
+    return { url: page.url(), titre: await page.title(), titrePrincipal };
+  } catch { return null; }
 }
 
 // ─── Commande record ──────────────────────────────────────────────────────────

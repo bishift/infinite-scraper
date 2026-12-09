@@ -1,0 +1,38 @@
+{
+  "name": "example-switch-wneyen-to-english",
+  "titre": "Example: switch WNeyeN to English",
+  "description": "Example: switch WNeyeN to English",
+  "page": "http://localhost:4329/app/",
+  "createdAt": "2026-12-09T10:26:58.723Z",
+  "updatedAt": "2026-12-09T10:26:58.723Z",
+  "parameters": [],
+  "steps": [
+    {
+      "action": "navigate",
+      "url": "http://localhost:4329/app/"
+    },
+    {
+      "action": "click",
+      "selector": "div > button:nth-of-type(2)",
+      "label": null,
+      "cible": {
+        "par": "role",
+        "role": "button",
+        "nom": "EN"
+      }
+    }
+  ],
+  "checks": [
+    {
+      "sorte": "texte",
+      "texte": "A song to read",
+      "selector": "#titreaccueil",
+      "origine": "personne",
+      "cible": {
+        "par": "role",
+        "role": "heading",
+        "nom": "A song to read"
+      }
+    }
+  ]
+}

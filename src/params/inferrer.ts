@@ -8,6 +8,7 @@ import {
   ExtractTableRowStep,
   ExtractTableStep,
   ClickTableRowStep,
+  Verification,
 } from '../types/index.js';
 
 // ─── Label → parameter name normalization ─────────────────────────────────────
@@ -79,17 +80,31 @@ const PAGE_CHANGING_ACTIONS = new Set([
 export function inferStepsFromEvents(events: RawRecordedEvent[]): {
   steps: ActionStep[];
   parameters: MacroParameter[];
+  /** (RD-0597) What the person marked as true at the end (Expect button of the browser bar). */
+  checks: Verification[];
 } {
   const steps: ActionStep[] = [];
   const parameters: MacroParameter[] = [];
+  const checks: Verification[] = [];
   const paramNames = new Map<string, string>(); // selector -> param name (for dedup)
   const fieldCounters = new Map<string, number>(); // base name -> count (for disambiguation)
   let lastNavigateUrl = '';
 
   for (const event of events) {
+    // (RD-0597) the target by role and label travels with each step; old events without it give the same steps as before
+    const avecCible = <T extends ActionStep>(step: T): T => (event.cible && event.cible.par !== 'css' ? { ...step, cible: event.cible } : step);
     switch (event.type) {
       case 'stop':
         break; // sentinel only, not a recordable step
+
+      case 'expect': {
+        const texte = (event.text ?? event.value ?? '').replace(/\s+/g, ' ').trim().slice(0, 200);
+        if (!texte) break;
+        const c: Verification = { sorte: 'texte', texte, selector: event.selector, origine: 'personne' };
+        if (event.cible && event.cible.par !== 'css') c.cible = event.cible;
+        if (!checks.some((x) => x.texte === c.texte && x.selector === c.selector)) checks.push(c);
+        break;
+      }
 
       case 'keypress': {
         if (!event.value) break;
@@ -102,12 +117,12 @@ export function inferStepsFromEvents(events: RawRecordedEvent[]): {
           (last as { key: string }).key === event.value
         ) break;
 
-        steps.push({
+        steps.push(avecCible({
           action: 'press',
           selector: event.selector,
           label: event.label,
           key: event.value, // e.g. 'Enter'
-        });
+        }));
         break;
       }
 
@@ -148,6 +163,15 @@ export function inferStepsFromEvents(events: RawRecordedEvent[]): {
       }
 
       case 'fill': {
+        // (RD-0597) a password is never recorded: a parameter without example, asked at replay
+        if (event.secret) {
+          const existant = steps.findIndex((s) => s.action === 'fill' && (s as FillStep).selector === event.selector);
+          const nom = getOrCreateParamName(event.selector, event.label ?? 'password', paramNames, fieldCounters);
+          upsertParameter(parameters, { name: nom, label: event.label ?? 'Password', type: 'string' });
+          const pas: FillStep = avecCible({ action: 'fill', selector: event.selector, label: event.label, value: `{{${nom}}}`, secret: true });
+          if (existant >= 0) steps[existant] = pas; else steps.push(pas);
+          break;
+        }
         if (!event.value) break; // skip empty fills
 
         // If we already have a step for this selector, update it in-place
@@ -170,13 +194,13 @@ export function inferStepsFromEvents(events: RawRecordedEvent[]): {
           example: event.value,
         });
 
-        const newStep: FillStep = {
+        const newStep: FillStep = avecCible({
           action: 'fill',
           selector: event.selector,
           label: event.label,
           value: `{{${paramName}}}`,
           description: event.label ?? undefined,
-        };
+        });
 
         if (existingIdx >= 0) {
           steps[existingIdx] = newStep;
@@ -207,13 +231,13 @@ export function inferStepsFromEvents(events: RawRecordedEvent[]): {
           example: event.value ?? '',
         });
 
-        const newStep: SelectStep = {
+        const newStep: SelectStep = avecCible({
           action: 'select',
           selector: event.selector,
           label: event.label,
           value: `{{${paramName}}}`,
           description: event.label ?? undefined,
-        };
+        });
 
         if (existingIdx >= 0) {
           steps[existingIdx] = newStep;
@@ -225,11 +249,11 @@ export function inferStepsFromEvents(events: RawRecordedEvent[]): {
 
       case 'check':
       case 'uncheck': {
-        steps.push({
+        steps.push(avecCible({
           action: event.type,
           selector: event.selector,
           label: event.label,
-        });
+        }));
         break;
       }
 
@@ -243,8 +267,16 @@ export function inferStepsFromEvents(events: RawRecordedEvent[]): {
           break;
         }
 
-        // Auto-promote to clickByText when the selector is fragile but text is reliable
-        if (isFragilePath(event.selector) && isGoodLinkText(event.text)) {
+        // (RD-0597) a target named by role and label wins: the CSS path stays in the step as its fallback
+        if (event.cible && event.cible.par !== 'css') {
+          steps.push(avecCible({
+            action: 'click',
+            selector: event.selector,
+            label: event.label,
+            description: event.label ?? undefined,
+          }));
+        } else if (isFragilePath(event.selector) && isGoodLinkText(event.text)) {
+          // Auto-promote to clickByText when the selector is fragile but text is reliable
           steps.push({
             action: 'clickByText',
             text: event.text!.trim(),
@@ -349,12 +381,9 @@ export function inferStepsFromEvents(events: RawRecordedEvent[]): {
       }
 
       case 'extract': {
-        // Derive a resultKey from label, then id, then tag
-        const rawKey = event.label
-          ? labelToParamName(event.label)
-          : event.id
-            ? labelToParamName(event.id.replace(/-static$/, '').replace(/-/g, '_'))
-            : event.selector.replace(/[^a-z0-9]/gi, '_').replace(/_+/g, '_').toLowerCase().replace(/^_+|_+$/g, '') || 'value';
+        // (RD-0597) Derive a resultKey from what a person reads: the label or nearest heading (computed in the page),
+        // then the target's own name, then the id; never from the CSS path (div_div_div_article_h1_span)
+        const rawKey = nomDeValeur(event);
         const count = fieldCounters.get(rawKey) ?? 0;
         const resultKey = count === 0 ? rawKey : `${rawKey}_${count + 1}`;
         fieldCounters.set(rawKey, count + 1);
@@ -363,13 +392,16 @@ export function inferStepsFromEvents(events: RawRecordedEvent[]): {
         const existingIdx = steps.findIndex(
           (s) => s.action === 'extract' && (s as { selector: string }).selector === event.selector,
         );
-        const newStep = {
+        // a value to read is found by its place, never by the value itself (a price changes): its target is kept
+        // only when it names the place (test id, label), not when its name is its own text
+        const parSaPlace = event.cible && (event.cible.par === 'testid' || event.cible.par === 'label');
+        const newStep = (parSaPlace ? avecCible : <T,>(s: T) => s)({
           action: 'extract' as const,
           selector: event.selector,
           label: event.label,
           resultKey,
           description: event.label ?? undefined,
-        };
+        });
         if (existingIdx >= 0) {
           steps[existingIdx] = newStep;
         } else {
@@ -380,7 +412,19 @@ export function inferStepsFromEvents(events: RawRecordedEvent[]): {
     }
   }
 
-  return { steps, parameters };
+  return { steps, parameters, checks };
+}
+
+/** (RD-0597) The result key of an extracted value: label or heading, target name, id, short text, else "value". */
+export function nomDeValeur(event: Pick<RawRecordedEvent, 'label' | 'id' | 'cible' | 'text'>): string {
+  const court = (s: string | null | undefined) => (s && s.trim().length > 0 && s.trim().length <= 60 ? s.trim() : null);
+  const source = court(event.label)
+    ?? court(event.cible?.par !== 'css' ? event.cible?.nom : null)
+    ?? (event.id ? event.id.replace(/-static$/, '').replace(/-/g, ' ') : null)
+    ?? court(event.text);
+  if (!source) return 'value';
+  const k = labelToParamName(source.normalize('NFD').replace(/[̀-ͯ]/g, ''));
+  return k === 'field' ? 'value' : k.slice(0, 40).replace(/_+$/, '');
 }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────

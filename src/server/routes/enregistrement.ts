@@ -4,6 +4,7 @@ import { Router, Request, Response } from 'express';
 import { loadConfig } from '../../config.js';
 import { demarrerEnregistrement, NOM_MACRO, Enregistrement } from '../../macros/learner.js';
 import { validerAdresse } from '../../macros/adresse.js';
+import { prendCreneau, rendCreneau, phraseOccupe, Occupant } from '../../scenarios/creneau.js';
 
 interface Etat {
   etat: 'aucun' | 'demarrage' | 'en-cours' | 'termine' | 'erreur';
@@ -46,6 +47,10 @@ router.post('/', async (req: Request, res: Response) => {
     url = a.url;
   }
 
+  // (RD-0597) one driven browser at a time: a scenario recorded or played from Eagle Eye holds the same slot
+  const occupant: Occupant = { quoi: 'enregistrement-macro', nom };
+  const pris = prendCreneau(occupant);
+  if (!pris.ok) { res.status(409).json({ error: phraseOccupe(pris.occupant) }); return; }
   etat = { etat: 'demarrage', nom, actions: 0 };
   try {
     const enregistrement = await demarrerEnregistrement({
@@ -64,9 +69,10 @@ router.post('/', async (req: Request, res: Response) => {
         };
       })
       .catch((err) => { etat = { etat: 'erreur', nom, erreur: err instanceof Error ? err.message : String(err) }; })
-      .finally(() => { arreter = null; courant = null; });
+      .finally(() => { arreter = null; courant = null; rendCreneau(occupant); });
     res.status(202).json(etat);
   } catch (err) {
+    rendCreneau(occupant);
     etat = { etat: 'erreur', nom, erreur: err instanceof Error ? err.message : String(err) };
     res.status(500).json({ error: etat.erreur });
   }

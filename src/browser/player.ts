@@ -26,6 +26,7 @@ import {
   ForEachTableRowStep,
   TableRowMatchCriteria,
   TableRowMatchOperator,
+  Cible,
 } from '../types/index.js';
 
 export type Params = Record<string, string>;
@@ -190,6 +191,106 @@ async function locateInFrames(page: Page, selector: string): Promise<Locator> {
   return page.locator(selector).first();
 }
 
+type CiblableStep = FillStep | ClickStep | SelectStep | CheckStep | PressStep | ExtractStep;
+const CIBLABLES = new Set(['fill', 'click', 'select', 'check', 'uncheck', 'press', 'extract']);
+
+/** (RD-0597) The actions of a step that has a Cible; the same effects as the CSS paths of executeStep. */
+async function executeAvecCible(page: Page, s: CiblableStep, tokenParams: Params, results: Record<string, any>): Promise<void> {
+  const loc = await localise(page, s);
+  const qui = decritCible(s.cible, s.label ?? s.selector);
+  switch (s.action) {
+    case 'fill': {
+      const value = substituteParams(s.value, tokenParams);
+      console.log(`  [play] fill ${qui} = "${s.secret ? '••••' : value}"`);
+      // the same native setter as the CSS path, for framework-controlled inputs
+      await loc.evaluate((el: any, val: string) => {
+        el.focus();
+        const proto = el instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+        const setter = Object.getOwnPropertyDescriptor(proto, 'value')?.set;
+        if (setter) setter.call(el, val); else el.value = val;
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+        el.dispatchEvent(new Event('change', { bubbles: true }));
+      }, value);
+      return;
+    }
+    case 'click': console.log(`  [play] click ${qui}`); await loc.click({ timeout: 10000 }); return;
+    case 'select': {
+      const value = substituteParams(s.value, tokenParams);
+      console.log(`  [play] select ${qui} = "${value}"`);
+      await loc.selectOption(value);
+      return;
+    }
+    case 'check': console.log(`  [play] check ${qui}`); await loc.check(); return;
+    case 'uncheck': console.log(`  [play] uncheck ${qui}`); await loc.uncheck(); return;
+    case 'press': console.log(`  [play] press "${s.key}" on ${qui}`); await loc.focus(); await page.keyboard.press(s.key); return;
+    case 'extract': {
+      console.log(`  [play] extract ${qui} → ${s.resultKey}`);
+      results[s.resultKey] = ((await loc.textContent({ timeout: 10000 })) ?? '').trim();
+      return;
+    }
+  }
+}
+
+// (RD-0597) A target named by role and label, as Playwright codegen names it. The locator of one frame for a Cible.
+export function locatorDeCible(frame: import('playwright').Frame, c: Cible): Locator | null {
+  if (!c || (!c.nom && c.par !== 'role')) return null;
+  switch (c.par) {
+    case 'testid': return frame.getByTestId(c.nom!);
+    case 'role': return frame.getByRole(c.role as Parameters<Page['getByRole']>[0], c.nom ? { name: c.nom, exact: !c.partiel } : {});
+    case 'label': return frame.getByLabel(c.nom!, { exact: true });
+    case 'placeholder': return frame.getByPlaceholder(c.nom!, { exact: true });
+    case 'text': return frame.getByText(c.nom!, { exact: true });
+    default: return null;
+  }
+}
+
+/**
+ * (RD-0597) The element of a step: by its Cible first (role and label, in every frame), then by its CSS selector, the
+ * fallback kept from recording. Old steps without a Cible go straight to the selector, as before. Waits until one of
+ * the two answers or the timeout ends; the error names both.
+ */
+export async function localise(page: Page, step: { selector?: string; cible?: Cible }, timeoutMs = 10000): Promise<Locator> {
+  const fin = Date.now() + timeoutMs;
+  const c = step.cible && step.cible.par !== 'css' ? step.cible : null;
+  for (;;) {
+    if (c) {
+      for (const frame of page.frames()) {
+        const loc = locatorDeCible(frame, c);
+        if (!loc) break;
+        const n = await loc.count().catch(() => 0);
+        if (n > 0) return loc.nth(c.rang !== undefined && c.rang < n ? c.rang : 0);
+      }
+    }
+    if (step.selector) {
+      for (const frame of page.frames()) {
+        const loc = frame.locator(step.selector).first();
+        if ((await loc.count().catch(() => 0)) > 0) return loc;
+      }
+    }
+    if (Date.now() >= fin) break;
+    await page.waitForTimeout(100);
+  }
+  throw new Error(`Target not found: ${c ? decritCible(c) : ''}${c && step.selector ? ', nor ' : ''}${step.selector ? `the CSS path ${step.selector}` : ''}`);
+}
+
+/** (RD-0597) How a person reads a target: the button "Add", the field "Name", the text "Welcome". */
+export function decritCible(c: Cible | undefined, repli?: string | null): string {
+  if (!c || c.par === 'css' || !c.nom) return repli ? `"${repli}"` : 'the element';
+  const rang = c.rang !== undefined ? ` (number ${c.rang + 1})` : '';
+  switch (c.par) {
+    case 'role': return `${ROLES_LUS[c.role ?? ''] ?? c.role ?? 'the element'} "${c.nom}"${rang}`;
+    case 'label': case 'placeholder': return `the field "${c.nom}"${rang}`;
+    case 'testid': return `the element ${c.nom}${rang}`;
+    default: return `"${c.nom}"${rang}`;
+  }
+}
+const ROLES_LUS: Record<string, string> = {
+  button: 'the button', link: 'the link', textbox: 'the field', searchbox: 'the search field', combobox: 'the list',
+  listbox: 'the list', checkbox: 'the box', radio: 'the choice', heading: 'the heading', option: 'the option', tab: 'the tab',
+  menuitem: 'the menu item', img: 'the image', cell: 'the cell', columnheader: 'the column', listitem: 'the item',
+  slider: 'the slider', spinbutton: 'the number field', switch: 'the switch', row: 'the row',
+};
+
 async function locateAllInFrames(page: Page, selector: string): Promise<Locator[]> {
   for (const frame of page.frames()) {
     const loc = frame.locator(selector);
@@ -243,11 +344,23 @@ async function executeStep(
   results: Record<string, any>,
 ): Promise<void> {
   const tokenParams: Params = { ...stringifyResults(results), ...params };
+  // (RD-0597) A step recorded with its target by role and label: found by it first, by its CSS path otherwise.
+  // Steps without a target (every macro recorded before RD-0597) take the unchanged paths of the switch below.
+  if (step.cible && step.cible.par !== 'css' && CIBLABLES.has(step.action)) {
+    await executeAvecCible(page, step as CiblableStep, tokenParams, results);
+    return;
+  }
   switch (step.action) {
     case 'navigate': {
       const s = step as NavigateStep;
       const url = substituteParams(s.url, tokenParams);
       console.log(`  [play] navigate → ${url}`);
+      if (NAVIGATION_RAPIDE.has(page)) {
+        // (RD-0597) a scenario: the page's load event, then at most 5 s of network calm (a live page never goes idle)
+        await page.goto(url, { waitUntil: 'load', timeout: 30000 });
+        await waitForPageStable(page);
+        break;
+      }
       await page.goto(url, { waitUntil: 'networkidle', timeout: 30000 }).catch(() =>
         page.goto(url, { waitUntil: 'domcontentloaded', timeout: 30000 }),
       );
@@ -893,13 +1006,48 @@ export interface PlayOptions {
   params?: Params;
   /** Delay in ms between steps. Useful for visual inspection. */
   stepDelay?: number;
+  /** (RD-0597) Called before each step (show: caption; check: picture before). */
+  avantEtape?: (index: number, step: ActionStep) => Promise<void>;
+  /** (RD-0597) Called after each step that succeeded (check: obstacle detection). May throw to end the play. */
+  apresEtape?: (index: number, step: ActionStep) => Promise<void>;
+  /** (RD-0597) Read before each step: true ends the play with an ArretDemande error (the Stop button). */
+  arretDemande?: () => boolean;
+  /** (RD-0597) Open pages on their load event (then at most 5 s of network calm) instead of up to 30 s of network idle. */
+  navigationRapide?: boolean;
 }
+
+/** (RD-0597) The pages played with navigationRapide; a WeakSet, so two plays of the process never share the setting. */
+const NAVIGATION_RAPIDE = new WeakSet<Page>();
+
+/** (RD-0597) The play was stopped by the person, before step `etape`. */
+export class ArretDemande extends Error { constructor(public etape: number) { super('Stopped by the person'); } }
+/** (RD-0597) A step failed: its index travels with the error, for the result of a check. */
+export class EchecEtape extends Error { constructor(public etape: number, public cause: Error) { super(cause.message); } }
 
 export async function playSteps(opts: PlayOptions): Promise<Record<string, any>> {
   const { page, steps, params = {}, stepDelay = 300 } = opts;
   const results: Record<string, any> = {};
+  if (opts.navigationRapide) NAVIGATION_RAPIDE.add(page);
 
   for (let i = 0; i < steps.length; i++) {
+    if (opts.arretDemande?.()) throw new ArretDemande(i);
+    const index = i;
+    try {
+      await opts.avantEtape?.(i, steps[i]);
+      i = await playOne(opts, steps, i, params, results, stepDelay);
+      await opts.apresEtape?.(index, steps[index]);
+    } catch (err) {
+      if (err instanceof ArretDemande || err instanceof EchecEtape) throw err;
+      throw new EchecEtape(index, err instanceof Error ? err : new Error(String(err)));
+    }
+  }
+  return results;
+}
+
+/** One step of playSteps; returns the index of the last step it consumed (a click with its waitForNavigation is two). */
+async function playOne(opts: PlayOptions, steps: ActionStep[], i: number, params: Params, results: Record<string, any>, stepDelay: number): Promise<number> {
+  const { page } = opts;
+  {
     const step = steps[i];
     const nextStep = steps[i + 1];
     console.log(`[play] Step ${i + 1}/${steps.length}: ${step.action}`);
@@ -932,7 +1080,7 @@ export async function playSteps(opts: PlayOptions): Promise<Record<string, any>>
           console.log(`  [play] (no navigation occurred — assuming already-current state, not replaying stale URL)`);
         }
         await waitForPageStable(page);
-        continue;
+        return i;
       } catch {
         // URL parsing failed — fall through to normal navigate execution
       }
@@ -945,9 +1093,8 @@ export async function playSteps(opts: PlayOptions): Promise<Record<string, any>>
       const navPromise = page.waitForLoadState('domcontentloaded');
       await executeStepSafe(page, step, params, results);
       await navPromise;
-      i++; // skip the waitForNavigation step
       await waitForPageStable(page);
-      continue;
+      return i + 1; // the waitForNavigation step is consumed with this one
     }
 
     await executeStepSafe(page, step, params, results);
@@ -959,6 +1106,5 @@ export async function playSteps(opts: PlayOptions): Promise<Record<string, any>>
       await page.waitForTimeout(stepDelay);
     }
   }
-
-  return results;
+  return i;
 }

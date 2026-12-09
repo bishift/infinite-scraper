@@ -1,0 +1,72 @@
+{
+  "name": "example-price-of-a-travel-book-books-toscrape-com",
+  "titre": "Example: price of a travel book (books.toscrape.com)",
+  "description": "Example: price of a travel book (books.toscrape.com)",
+  "page": "https://books.toscrape.com/",
+  "createdAt": "2026-12-09T10:28:04.945Z",
+  "updatedAt": "2026-12-09T10:28:04.945Z",
+  "parameters": [],
+  "steps": [
+    {
+      "action": "navigate",
+      "url": "https://books.toscrape.com/"
+    },
+    {
+      "action": "click",
+      "selector": "div > div > div > aside > div:nth-of-type(2) > ul > li > ul > li > a",
+      "label": null,
+      "cible": {
+        "par": "role",
+        "role": "link",
+        "nom": "Travel"
+      }
+    },
+    {
+      "action": "click",
+      "selector": "div > div > div > div > section > div:nth-of-type(2) > ol > li > article > h3 > a",
+      "label": "It's Only the Himalayas",
+      "description": "It's Only the Himalayas",
+      "cible": {
+        "par": "role",
+        "role": "link",
+        "nom": "It's Only the Himalayas",
+        "rang": 1
+      }
+    },
+    {
+      "action": "extract",
+      "selector": "div > div > div:nth-of-type(2) > div:nth-of-type(2) > article > table > tbody > tr:nth-of-type(4) > td",
+      "label": "Price (incl. tax)",
+      "resultKey": "price_incl_tax",
+      "description": "Price (incl. tax)"
+    }
+  ],
+  "checks": [
+    {
+      "sorte": "texte",
+      "texte": "£45.17",
+      "selector": "div > div > div:nth-of-type(2) > div:nth-of-type(2) > article > div > div:nth-of-type(2) > p",
+      "origine": "personne",
+      "cible": {
+        "par": "text",
+        "nom": "£45.17",
+        "rang": 0
+      }
+    },
+    {
+      "sorte": "adresse",
+      "texte": "/catalogue/its-only-the-himalayas_981/index.html",
+      "origine": "machine"
+    },
+    {
+      "sorte": "texte",
+      "texte": "It's Only the Himalayas",
+      "cible": {
+        "par": "role",
+        "role": "heading",
+        "nom": "It's Only the Himalayas"
+      },
+      "origine": "machine"
+    }
+  ]
+}

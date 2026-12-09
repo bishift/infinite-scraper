@@ -76,6 +76,37 @@ export interface BaseStep {
   description?: string;
   /** When true, a failure of this step is logged as a warning and does not abort the run */
   optional?: boolean;
+  /** (RD-0597) The target as the person sees it (role and label); the CSS selector of the step stays the fallback. */
+  cible?: Cible;
+  /** (RD-0597) A caption said or written for this step, shown when the scenario is played. */
+  caption?: string;
+}
+
+/**
+ * (RD-0597) A target named by what the person sees, as Playwright codegen names it:
+ *  - testid: getByTestId(nom)            - role: getByRole(role, { name: nom })
+ *  - label: getByLabel(nom)              - placeholder: getByPlaceholder(nom)
+ *  - text: getByText(nom)                - css: nothing better was found, the step's selector is used
+ * `rang` picks one element when several share the same role and name (0-based, document order).
+ */
+export interface Cible {
+  par: 'testid' | 'role' | 'label' | 'placeholder' | 'text' | 'css';
+  role?: string;
+  nom?: string;
+  rang?: number;
+  /** The name is only the start of a long accessible name (a card): matched as a part, not exactly. */
+  partiel?: boolean;
+}
+
+/** (RD-0597) What must be true at the end of a scenario: this text is shown (in this target, when it has one). */
+export interface Verification {
+  sorte: 'texte' | 'adresse';
+  /** The expected text (sorte texte), or the end of the expected address (sorte adresse). */
+  texte: string;
+  cible?: Cible;
+  selector?: string;
+  /** Who proposed it: the person (Expect button) or the machine (from the last page). */
+  origine?: 'personne' | 'machine';
 }
 
 export interface NavigateStep extends BaseStep {
@@ -88,6 +119,8 @@ export interface FillStep extends BaseStep {
   selector: string;
   label: string | null;
   value: string; // may contain {{param_name}}
+  /** (RD-0597) A password field: its value was never recorded, the replay asks for it as a parameter. */
+  secret?: boolean;
 }
 
 export interface ClickStep extends BaseStep {
@@ -340,6 +373,11 @@ export interface MacroDefinition {
   updatedAt: string;
   parameters: MacroParameter[];
   steps: ActionStep[];
+  /** (RD-0597) A scenario is a macro attached to a page address, with what must be true at its end. */
+  page?: string;
+  /** (RD-0597) The name the person gave at review (the file name is its slug). */
+  titre?: string;
+  checks?: Verification[];
 }
 
 export type MacroStatus = 'implemented' | 'unimplemented';
@@ -356,7 +394,11 @@ export interface MacroSummary {
 // ─── Recording ────────────────────────────────────────────────────────────────
 
 export interface RawRecordedEvent {
-  type: 'click' | 'fill' | 'select' | 'check' | 'uncheck' | 'navigate' | 'extract' | 'stop' | 'keypress' | 'clickText' | 'extractTableRow' | 'extractTable' | 'pause' | 'etat';
+  type: 'click' | 'fill' | 'select' | 'check' | 'uncheck' | 'navigate' | 'extract' | 'stop' | 'keypress' | 'clickText' | 'extractTableRow' | 'extractTable' | 'pause' | 'etat' | 'expect';
+  /** (RD-0597) The target by role and label, computed in the page (cible-script.js). */
+  cible?: Cible;
+  /** (RD-0597) A password field: value is null. */
+  secret?: boolean;
   url: string;
   tag: string;
   id: string | null;

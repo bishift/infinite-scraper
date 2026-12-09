@@ -16,3 +16,7 @@ archive/hors-projet/
 
 # Arbres de travail des agents et reglages locaux de Claude Code
 .claude/
+
+# (RD-0597) the history of scenario plays (with the pictures of failures) and the bin of deleted scenarios: per machine
+data/resultats/
+data/corbeille/
