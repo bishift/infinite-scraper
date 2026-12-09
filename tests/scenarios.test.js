@@ -19,9 +19,14 @@ const { serveurDePages } = require('./aide/pages.js');
 function manque() {
   if (!fs.existsSync(path.join(racine, 'dist', 'scenarios', 'jeu.js'))) return 'non éprouvé : dist/ absent (compiler d\'abord)';
   if (!fs.existsSync(path.join(racine, 'node_modules', 'playwright'))) return 'non éprouvé : node_modules absent';
+  require(path.join(racine, 'dist', 'navigateurs.js'));
+  const navigateurs = require(path.join(racine, 'scripts', 'navigateurs.js'));
+  if (navigateurs.canalNavigateur(racine) === 'chromium' && !navigateurs.chromiumPresent(racine)) return 'non éprouvé : navigateur absent';
   return null;
 }
-const motif = manque();
+// the tests without a browser need only dist/
+const motifDist = fs.existsSync(path.join(racine, 'dist', 'scenarios', 'jeu.js')) ? null : 'non éprouvé : dist/ absent';
+const motif = motifDist || manque();
 const d = (f) => require(path.join(racine, 'dist', f));
 
 const PAGE_V1 = `<!doctype html><title>Library</title><h1>Library</h1>
@@ -44,7 +49,7 @@ let pages, navigateur;
 const config = { baseUrl: '', headless: true, sessionName: 'essai-scenarios', outputDir: 'output', serverPort: 0 };
 
 test.before(async () => {
-  if (motif) return;
+  if (motifDist) return;
   pages = await serveurDePages();
   pages.route('/v1.html', { corps: PAGE_V1 });
   pages.route('/v2.html', { corps: PAGE_V2 });
@@ -105,7 +110,7 @@ test('cible-survit-a-la-mise-en-page : steps recorded on one layout replay on an
 });
 
 test('nom-de-valeur-lisible : an extracted value is never named after its CSS path', () => {
-  if (motif) return;
+  if (motifDist) return;
   const { inferStepsFromEvents, nomDeValeur } = d('params/inferrer.js');
   const e = (o) => ({ type: 'extract', url: 'http://x/', tag: 'span', id: null, name: null, value: 'v', label: null, timestamp: 0, ...o });
   assert.strictEqual(nomDeValeur(e({ label: 'Prix TTC', selector: 'div > div > span' })), 'prix_ttc');
@@ -116,7 +121,7 @@ test('nom-de-valeur-lisible : an extracted value is never named after its CSS pa
 });
 
 test('mot-de-passe-jamais-garde : a password field gives a step without value and a parameter without example', () => {
-  if (motif) return;
+  if (motifDist) return;
   const { inferStepsFromEvents } = d('params/inferrer.js');
   const { phraseEtape } = d('scenarios/phrases.js');
   const { steps, parameters } = inferStepsFromEvents([{ type: 'fill', url: 'http://x/', tag: 'input', id: 'p', name: null, selector: '#p', value: null, label: 'Password', secret: true, cible: { par: 'role', role: 'textbox', nom: 'Password' }, timestamp: 0 }]);
@@ -127,7 +132,7 @@ test('mot-de-passe-jamais-garde : a password field gives a step without value an
 });
 
 test('captcha-jamais-enregistre : an action inside a CAPTCHA frame is recognised and left out', () => {
-  if (motif) return;
+  if (motifDist) return;
   const { vientDUnCaptcha } = d('macros/learner.js');
   const e = (url) => ({ type: 'click', url, tag: 'td', id: null, name: null, selector: 'td', value: null, label: null, timestamp: 0 });
   assert.strictEqual(vientDUnCaptcha(e('https://www.google.com/recaptcha/api2/bframe?k=x')), true);
@@ -136,7 +141,7 @@ test('captcha-jamais-enregistre : an action inside a CAPTCHA frame is recognised
 });
 
 test('page-du-scenario : the address of a page matches without its fragment, final slash or 127.0.0.1', () => {
-  if (motif) return;
+  if (motifDist) return;
   const { memePage, slug } = d('scenarios/stockage.js');
   assert.ok(memePage('http://localhost:4321/atelier/coordinateur/page/', 'http://127.0.0.1:4321/atelier/coordinateur/page#x'));
   assert.ok(!memePage('http://localhost:4321/a/', 'http://localhost:4321/b/'));
