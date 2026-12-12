@@ -1,0 +1,2 @@
+id	genre	propriete	couvre	commande	niveau	rouge	statut	passe_sur	verifie_le	reference	note
+reseaux-sains	invariant	Chaque réseau de Petri de reseaux/ passe le vérificateur (copie figée du composant partagé) sans défaut de forme ni de comportement.	reseaux,tests/reseaux.test.js	node --test tests/reseaux.test.js	exhaustif	verifie/rouge/reseaux-sains.txt	passe	6c8b67b811d33a22	2026-12-02T14:57:30.347Z	6c8b67b811d33a22	Lot 5 : reseaux/obstacle.json ajoute, verifie sans defaut ; README complete.

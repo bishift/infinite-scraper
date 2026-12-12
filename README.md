@@ -173,7 +173,8 @@ refusé ; `agent_wait_for_obstacle` attend que l'humain le résolve (disparition
 
 Les comportements à états (session, file des appels, barre, désignation, obstacles) sont décrits en réseaux de Petri
 dans `reseaux/`, vérifiés par `node reseaux/verifie.mjs reseaux/<réseau>.json` ; `reseaux/README.md` dit ce que chacun a
-fait trouver. Les garanties vérifiées sont au registre `verifie/registre.tsv`.
+fait trouver. Les garanties vérifiées sont au registre `verifie/proprietes/`, un fichier `<id>.tsv` par propriété
+(`node ~/.claude/proprietes/proprietes.mjs etat` les liste).
 
 ## Prérequis
 

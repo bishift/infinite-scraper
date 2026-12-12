@@ -12,7 +12,7 @@ const racine = path.resolve(__dirname, '..', '..');
 const outil = path.join(os.homedir(), '.claude', 'proprietes', 'proprietes.mjs');
 const [fichier, ...choisis] = process.argv.slice(2);
 const lot = JSON.parse(fs.readFileSync(fichier, 'utf8'));
-const registre = fs.readFileSync(path.join(racine, 'verifie', 'registre.tsv'), 'utf8');
+const existe = (id) => fs.existsSync(path.join(racine, 'verifie', 'proprietes', id + '.tsv'));
 
 function lance(args) {
   const r = spawnSync(process.execPath, [outil, ...args], { cwd: racine, encoding: 'utf8' });
@@ -25,7 +25,7 @@ for (const ligne of lot) {
   if (choisis.length && !choisis.includes(ligne.id)) continue;
   const tmp = path.join(os.tmpdir(), `ligne-${ligne.id}.json`);
   const { lu, ...champs } = ligne;
-  if (!registre.split(/\r?\n/).some((l) => l.startsWith(ligne.id + '\t'))) {
+  if (!existe(ligne.id)) {
     fs.writeFileSync(tmp, JSON.stringify(champs));
     lance(['ajoute', tmp]);
   }
