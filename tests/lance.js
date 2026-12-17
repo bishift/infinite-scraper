@@ -6,7 +6,7 @@
 // La source se règle par la variable AIS_MODULES (dossier qui contient node_modules) ; sinon le premier arbre de
 // « git worktree list » qui a node_modules/playwright.
 //   node tests/lance.js tests/navigateurs.test.js tests/lanceur-mcp.test.js
-// C'est la commande des propriétés du registre verifie/registre.tsv qui demandent des dépendances.
+// C'est la commande des propriétés du registre verifie/proprietes/ qui demandent des dépendances.
 const fs = require('fs');
 const path = require('path');
 const { spawnSync, execFileSync } = require('child_process');
