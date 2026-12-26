@@ -86,5 +86,7 @@ test('tableau de bord : barre du haut commune, menu Documentation complet, chart
   assert.ok(html.includes('class="topbar"') && html.includes('href="/etat"'));
   assert.deepStrictEqual(SLUGS.filter((s) => !html.includes(`href="/doc/${s}"`)), []);
   assert.ok(html.includes('href="/doc/charte.css"'));
-  assert.ok(!/https?:\/\/[^"]+\.(css|js)"/.test(html), 'ressource externe');
+  // RD-0870: the one module allowed from outside is the shared tooltip module of the local 4321 server.
+  const BULLES = 'http://localhost:4321/dossiers/Couche%20reflexe/app/bulles.js"';
+  assert.ok(!/https?:\/\/[^"]+\.(css|js)"/.test(html.split(BULLES).join('"')), 'ressource externe');
 });
