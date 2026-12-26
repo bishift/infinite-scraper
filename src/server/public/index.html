@@ -498,5 +498,7 @@
   fetch('/api/enregistrement').then(r => r.json()).then(e => { if (e.etat === 'en-cours' || e.etat === 'demarrage') ouvrirEnregistrement(); }).catch(() => {});
   fetch('/api/pages').then(r => r.json()).then(({ pages }) => { document.getElementById('nb-pages').textContent = pages.length || ''; }).catch(() => {});
 </script>
+<!-- RD-0870: the styled tooltips of the 4321 server replace the browser's own; without the 4321, the page keeps the native ones -->
+<script type="module" src="http://localhost:4321/dossiers/Couche%20reflexe/app/bulles.js"></script>
 </body>
 </html>
